@@ -22,6 +22,8 @@ PAS_PHYSIQUE = 1.0 / 60.0         # pas d'intégration maximum (s)
 MIROIR_X = True
 ZOOM_MIN, ZOOM_MAX = 2e-9, 40.0   # pixels par mètre
 RAYON_GRAND_CERCLE = 1500         # au-delà (px), on dessine les cercles en polygone
+TEX_PLANETE = 256                 # côté (px) des textures pré-rendues des corps
+TEX_RMAX = 512                    # rayon écran (px) max pour bliter la texture pré-rendue
 
 # --- Pilotage ----------------------------------------------------------------
 CARDAN = radians(6)               # débattement max de la tuyère (rad)

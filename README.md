@@ -160,6 +160,16 @@ gamme où rien ne sonne faux) : calme au menu, entraînante au décollage, rêve
 mystérieuse autour de la Lune et des planètes. Elle ne se répète jamais tout à fait.
 Le réglage **Son : tout / sans musique / effets seuls / coupé** est dans le menu Options.
 
+## Aspect
+
+Toutes les images sont dessinées par le code (aucun fichier graphique). Chaque corps a une
+**texture pré-rendue une fois** (grains, nuages, cratères, calottes polaires) affichée quand
+la planète est vue de loin, tournée avec sa vraie rotation ; de près, le décor du sol varie
+d'un lieu à l'autre (cailloux, cratères, taches de couleur, selon le corps), et les pièces de
+la fusée portent des détails dessinés (rivets, soudure, nervures de tuyère, bouclier).
+Le tout est calibré pour rester fluide sur téléphone (cache borné, aucun re-traitement
+par image).
+
 ## Options et triche
 
 Le menu **Options** réunit le son, les aides au pilotage et la triche. Depuis le menu
@@ -461,7 +471,7 @@ jeu/jalons.py         les jalons de la page Réussites
 jeu/album.py          l'album photo : captures des posés et amarrages (dossier album/)
 jeu/sauvegarde.py     sauvegarde JSON
 jeu/interface.py      texte, boutons, panneaux, formats (distances, durées)
-jeu/rendu.py          caméra et dessin du monde (planètes, vaisseaux, trajectoires)
+jeu/rendu.py          caméra et dessin du monde (planètes texturées, vaisseaux, trajectoires)
 jeu/hud.py            instruments de vol
 jeu/vol.py, hangar.py, menu.py   les trois écrans
 jeu/plateforme.py     PC ou Android : mode tactile, taille de l'écran
