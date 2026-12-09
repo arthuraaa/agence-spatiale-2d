@@ -72,6 +72,18 @@ jobs:
           rm -rf ~/.buildozer/android/platform/build-*/build/other_builds/pygame* \
                  ~/.buildozer/android/platform/build-*/dists
 
+      # buildozer installe la « dernière version » renvoyée par sdkmanager --list ;
+      # les vieux caches du SDK listent encore build-tools;38.0.0rc1, retirée depuis
+      # du catalogue Google : l'installation échouait et l'aidl manquait. On installe
+      # en dur la 38.0.0 stable : pour packaging, 38.0.0rc1 < 38.0.0, donc buildozer
+      # n'essaie plus de la retélécharger et trouve l'aidl tout seul.
+      - name: Installer les build-tools stables
+        run: |
+          SDK="$HOME/.buildozer/android/platform/android-sdk"
+          if [ -f "$SDK/tools/bin/sdkmanager" ]; then
+            "$SDK/tools/bin/sdkmanager" --sdk_root="$SDK" "build-tools;38.0.0"
+          fi
+
       - name: Construire l'APK de test
         run: |
           buildozer android debug || {
