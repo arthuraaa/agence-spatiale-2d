@@ -6,6 +6,7 @@
 import os
 import sys
 import tempfile
+import time
 from math import cos, sin
 
 RACINE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
@@ -42,6 +43,9 @@ def test_prendre_et_lire():
         lib = album.libelle(photos[0])
         assert "Posé" in lib and "Lune" in lib, lib
         # une photo de plus, plus récente : la plus récente en tête de liste
+        # (on vieillit la première : le tri par date doit rester stable sous charge)
+        vieil = time.time() - 60.0
+        os.utime(photos[0], (vieil, vieil))
         album.prendre(surf, "amarrage", "Mars")
         photos = album.lister()
         assert len(photos) == 2 and "amarrage" in os.path.basename(photos[0])
