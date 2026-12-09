@@ -45,7 +45,7 @@ android.accept_sdk_license = True
 # pré-installé en entier par le workflow GitHub Actions (build-tools 37.0.0).
 android.skip_update = True
 # versionCode : doit augmenter à chaque envoi. Géré avec jeu/version.py par outils/nouvelle_version.py
-android.numeric_version = 27
+android.numeric_version = 28
 android.release_artifact = aab
 android.debug_artifact = apk
 # L'écran ne s'éteint pas pendant qu'on joue (les longues accélérations du temps).
