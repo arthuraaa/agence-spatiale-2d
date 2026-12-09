@@ -16,7 +16,8 @@ from .constantes import (ACCELERATIONS, ACCEL_MAX_PHYSIQUE, PAS_PHYSIQUE, MIROIR
                          POSE_V_MAX_TRAIN, POSE_H_MAX, POSE_H_MAX_TRAIN, POSE_INCLINAISON, POSE_INCLINAISON_TRAIN,
                          AMARRAGE_DISTANCE, AMARRAGE_VITESSE, AMARRAGE_COS, PORTEE_PHYSIQUE,
                          FONDS_DEPART, TAUX_RECUPERATION, LONGITUDE_PAS_DE_TIR, NOM_STATION,
-                         PLAFOND_DRAPEAUX,
+                         PLAFOND_DRAPEAUX, EVACUATION_PORTEE,
+                         SAUVETAGE_DELAI, SAUVETAGE_PRIME_MIN, SAUVETAGE_PRIME_MAX,
                          G0, BLANC, VERT, ROUGE, JAUNE, CYAN, ORANGE,
                          ROULER_ACC, ROULER_VMAX, ROULER_FREIN, ROULER_KM)
 from .orbite import Orbite, angle_pi
@@ -28,6 +29,7 @@ from . import manoeuvre as mod_manoeuvre
 from . import plateforme, reglages
 from . import missions as mod_missions
 from . import jalons
+from . import equipage as mod_equipage
 from .textes import t
 
 MODES_SAS = ["stab", "pro", "retro", "rad+", "rad-", "cible", "anti", "manoeuvre"]
@@ -75,6 +77,9 @@ class Univers:
         self.pilote = None                # programme du pilote automatique en cours (pilote.py)
         self.triche = {}                  # options du menu secret : carburant, indestructible, pieces
         self.perdu = False                # le vaisseau actif vient d'être détruit
+        self.reserve = list(mod_equipage.RESERVE_DEPART)   # astronautes au sol, prêts à voler
+        self.perdus = []                  # astronautes morts en mission : leur nom n'est plus utilisé
+        self.sauvetage = None             # contrat en cours {"nom", "prime"} ou pause {"prochain"}
         self._chrono_prediction = 0.0
         self._chrono_lent = 0.0
         self._cache_abs = (None, {})
@@ -228,6 +233,7 @@ class Univers:
         self.perdu = False
         self.accel = 0
         self.stat("lancements")
+        mod_equipage.embarquer(self, v)
         conseil = t("Pousse la manette des gaz vers le haut") if plateforme.TACTILE else t("Mets les gaz (Z ou W)")
         if not self.tutoriel:                            # pendant un tutoriel, la bulle explique
             self.dire(t("{nom} est sur le pas de tir. {conseil} pour décoller !", nom=v.nom, conseil=conseil), CYAN, 8)
@@ -242,6 +248,7 @@ class Univers:
         gain = int(v.prix() * TAUX_RECUPERATION)
         if not self.bac_a_sable:
             self.fonds += gain
+        mod_equipage.rendre(self, v)
         self._retirer(v)
         if not silencieux:
             self.dire(t("{nom} récupéré (+{gain})", nom=v.nom, gain=gain), VERT)
@@ -276,6 +283,11 @@ class Univers:
                             "lon": atan2(e[1], e[0]) - c.angle_rotation(self.t),
                             "age": 0.0, "taille": max(6.0, v.geometrie().longueur)})
         etait_actif = v is self.actif
+        if v.equipage:
+            self.perdus.extend(v.equipage)
+            v.equipage = []
+            if not silencieux:
+                self.dire(t("L'équipage de {nom} est perdu", nom=v.nom), ROUGE, 8)
         self._retirer(v)
         if etait_actif:
             self.perdu = True
@@ -283,6 +295,49 @@ class Univers:
             self.dire(self._message_destruction(v, raison), ROUGE, 8)
         elif not silencieux and v.controlable():
             self.dire(self._message_destruction(v, raison), ORANGE)
+
+    # ======================================================================
+    # Sauvetage (contrats de détresse, voir equipage.py)
+    # ======================================================================
+    def vaisseau_detresse(self):
+        """Le vaisseau du contrat en cours, ou None."""
+        if not self.sauvetage or "nom" not in self.sauvetage:
+            return None
+        nom = self.sauvetage["nom"]
+        return next((v for v in self.vaisseaux if v.nom == nom), None)
+
+    def peut_evacuer(self, v):
+        """Vaisseau en détresse si `v` est assez près et qu'un contrat est en cours."""
+        s = self.vaisseau_detresse()
+        if s is None or v is None or v.mode == "pose":
+            return None
+        if v.corps is not s.corps:
+            return None
+        e = self.etat(v)
+        es = self.etat(s)
+        if hypot(e[0] - es[0], e[1] - es[1]) > EVACUATION_PORTEE:
+            return None
+        return s
+
+    def evacuer(self, v):
+        """Vide la capsule en détresse dans `v` (une place libre est requise) et
+        verse la prime. Le secouru rejoindra la réserve à la récupération."""
+        s = self.peut_evacuer(v)
+        if s is None:
+            return False
+        if len(v.equipage) >= v.places():
+            self.dire(t("Pas de place libre à bord"), ORANGE)
+            return False
+        v.equipage.extend(s.equipage)
+        s.equipage = []
+        prime = self.sauvetage.get("prime", 0)
+        if not self.bac_a_sable:
+            self.fonds += prime
+        self.stat("sauvetages")
+        self.sauvetage = {"prochain": self.t + SAUVETAGE_DELAI}
+        self._retirer(s)
+        self.dire(t("Astronaute secouru (+{prime})", prime=mod_equipage.format_prime(prime)), VERT, 6)
+        return True
 
     # ======================================================================
     # Actions du joueur
@@ -1276,6 +1331,7 @@ class Univers:
             if not self.tutoriel:                      # pas de missions ni de jalons pendant un tutoriel
                 mod_missions.verifier(self)
                 jalons.verifier(self)
+                mod_equipage.gerer(self)
         if a is not None and a.noeud is not None and not a.noeud.commencee:
             duree = mod_manoeuvre.duree_combustion(a, a.noeud.dv())[0]
             if self.t > a.noeud.t + max(60.0, duree):          # nœud jamais exécuté : on l'efface

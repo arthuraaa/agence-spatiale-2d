@@ -64,7 +64,8 @@ jeu/manoeuvre.py        nœuds de manœuvre
 jeu/univers.py          la simulation : physique, rails, SAS, étages, amarrage, atterrissage
 jeu/pilote.py           aides au pilotage : orbite, manœuvres, transferts, retour, rendez-vous,
                         amarrage, atterrissage automatiques ; panneaux d'aide
-jeu/missions.py         les 29 missions de la carrière
+jeu/equipage.py         réserve d'astronautes, embarquement, sauvetage en orbite, recrutement
+jeu/missions.py         les 31 missions de la carrière
 jeu/tutoriel.py         moteur des tutoriels ET des scénarios (bulle, étapes, crash → Réessayer)
 jeu/scenarios.py        missions historiques (Spoutnik, Vostok, Apollo 11, Apollo 13)
 jeu/triche.py           photos de la partie (retour 30 s), plein, mise en orbite

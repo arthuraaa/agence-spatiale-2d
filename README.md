@@ -196,7 +196,9 @@ confidentialité).
   (TWR) de chaque étage. Le bouton *Modèles* propose 7 fusées prêtes à voler, et permet de
   **partager une fusée** : *Copier le code* met un code court (`AGS1.…`) dans le
   presse-papiers, que l'on peut envoyer à un ami ; *Coller un code* l'importe (les pièces
-  verrouillées restent bloquantes).
+  verrouillées restent bloquantes). La partie commence avec **4 astronautes en réserve** :
+  ils embarquent au lancement dans les places de la capsule et du module habitat
+  (*Recruter* en ajoute, 20 000 en carrière).
 - **Vol** : une seule vue, du vaisseau au système solaire entier, avec la molette.
   Clique sur une planète ou un vaisseau pour le **cibler**, y **centrer la vue** ou en
   **prendre le contrôle**.
@@ -237,6 +239,18 @@ confidentialité).
   ne décolle pas : c'est fait pour explorer. Le HUD affiche la vitesse au sol et la
   distance roulée ; un kilomètre sur la Lune achève la mission *Traverse lunaire* et la
   première conduite coche un jalon.
+- **Équipage** : la partie commence avec 4 astronautes en réserve. Chaque **capsule** a
+  une place, chaque **module habitat** quatre ; les astronautes de la réserve embarquent
+  au lancement (80 kg chacun), reviennent quand tu **récupères** le vaisseau, et sont
+  **perdus à jamais** si leur vaisseau est détruit — leurs noms ne sont jamais réutilisés.
+  *Recruter* au hangar ajoute un astronaute (20 000 en carrière, gratuit en bac à sable).
+- **Sauvetage** (après la mission *Amarrage*) : de temps en temps, une capsule **S.O.S.**
+  étrangère apparaît en orbite basse de la Terre, à court de carburant, avec un astronaute
+  à bord. Rendez-vous avec elle (cibler, comme pour l'amarrage) : à moins de 50 m, le
+  bouton **Évacuer** transfère l'astronaute dans ton vaisseau (une place libre est
+  requise) et la prime tombe (12 000 à 25 000, plus la capsule est haute). Le secouru
+  rejoint la réserve à la récupération ; les missions *Premier vol habité* et
+  *Astronautes sur la Lune*, et trois nouveaux jalons, récompensent les vols habités.
 
 ## Commandes (clavier AZERTY)
 
@@ -466,7 +480,8 @@ jeu/scenarios.py      les 11 missions historiques (Spoutnik, Luna 2, Vostok, Gem
                       et 13, Salyut 1, Apollo-Soyouz, Voyager 2, Cassini, New Horizons)
 jeu/univers.py        la simulation : physique, rails, étages, amarrage, atterrissage,
                       roulage, drapeaux plantés
-jeu/missions.py       les 29 missions et leurs conditions
+jeu/equipage.py       astronautes : réserve, embarquement, sauvetage en orbite, recrutement
+jeu/missions.py       les 31 missions et leurs conditions
 jeu/jalons.py         les jalons de la page Réussites
 jeu/album.py          l'album photo : captures des posés et amarrages (dossier album/)
 jeu/sauvegarde.py     sauvegarde JSON

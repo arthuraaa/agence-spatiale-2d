@@ -51,6 +51,14 @@ LONGITUDE_PAS_DE_TIR = pi / 2     # position du pas de tir sur la Terre (rad)
 NOM_STATION = "Station Alpha"
 PLAFOND_DRAPEAUX = 20             # drapeaux plantés max par corps
 
+# --- Équipage et sauvetage ---------------------------------------------------
+EQUIPE_MASSE = 80.0               # masse d'un astronaute et de sa combinaison (kg)
+RECRUTEMENT_PRIX = 20_000         # prix d'un astronaute au hangar (mode carrière)
+EVACUATION_PORTEE = 50.0          # distance max pour évacuer une capsule en détresse (m)
+SAUVETAGE_DELAI = 3 * 24 * 3600   # temps entre deux capsules en détresse (s de jeu)
+SAUVETAGE_PRIME_MIN = 12_000      # prime minimale d'un sauvetage (F)
+SAUVETAGE_PRIME_MAX = 25_000      # prime maximale (orbité bas, proche, ...)
+
 # --- Couleurs ---------------------------------------------------------------
 NOIR = (4, 6, 12)
 BLANC = (235, 238, 245)

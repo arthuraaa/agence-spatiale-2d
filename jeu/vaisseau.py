@@ -21,7 +21,7 @@ chacun avec son propre carburant ; ESPACE les largue en premier.
 """
 from math import log, pi, cos, sin
 from collections import Counter
-from .constantes import G0
+from .constantes import G0, EQUIPE_MASSE
 from .pieces import Piece, CATALOGUE
 from .textes import t
 
@@ -266,6 +266,7 @@ class Vaisseau:
         self.plan = []                  # trajectoire prévue après la manœuvre
         self.racine = self.premiere_commande()   # pièce depuis laquelle on pilote
         self.drapeaux = set()           # historique : "orbite:Terre", "pose:Lune"...
+        self.equipage = []              # noms des astronautes embarqués
         self.vitesse_sol = 0.0          # vitesse de roulage (m/s le long du sol) si posé
         self.roulages = {}              # distance roulée par corps : {"Lune": 1452.0}
         self.detruit = False
@@ -292,7 +293,12 @@ class Vaisseau:
         return "vaisseau"
 
     def masse(self):
-        return sum(masse_avec_boosters(p) for p in self.pieces)
+        return sum(masse_avec_boosters(p) for p in self.pieces) \
+            + EQUIPE_MASSE * len(self.equipage)
+
+    def places(self):
+        """Nombre de places d'astronautes dans le vaisseau."""
+        return sum(p.m.places for p in self.pieces)
 
     def prix(self):
         def prix_pile(pile, n):

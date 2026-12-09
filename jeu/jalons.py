@@ -65,6 +65,13 @@ JALONS = [
     Jalon("trois_mondes", "jalon_trois_mondes_t",
           lambda u, v: v is not None and all("soi:" + n in v.drapeaux
                                              for n in ("Mercure", "Vénus", "Mars"))),
+    Jalon("orbite_habitee", "jalon_orbite_habitee_t",
+          lambda u, v: any("orbite:Terre" in s.drapeaux and s.equipage for s in u.vaisseaux)),
+    Jalon("lune_habitee", "jalon_lune_habitee_t",
+          lambda u, v: any(s.mode == "pose" and s.corps.nom == "Lune" and s.equipage
+                           for s in u.vaisseaux)),
+    Jalon("sauvetage", "jalon_sauvetage_t",
+          lambda u, v: reglages.STATS.get("sauvetages", 0) >= 1),
 ]
 
 

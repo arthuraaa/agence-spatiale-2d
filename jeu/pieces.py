@@ -15,7 +15,7 @@ class ModelePiece:
     def __init__(self, cle, nom, categorie, forme, masse, l, h, prix, carburant=0.0,
                  mono=0.0, poussee=0.0, isp_vide=0.0, isp_sol=0.0, couple=0.0, rcs=0.0,
                  commande=False, parachute=False, largeur_auto=False, debloque_par=None,
-                 couleur=(225, 228, 235), description=""):
+                 places=0, couleur=(225, 228, 235), description=""):
         self.cle = cle
         self.nom = nom
         self.categorie = categorie
@@ -35,6 +35,7 @@ class ModelePiece:
         self.parachute = parachute        # parachute intégré
         self.largeur_auto = largeur_auto  # prend la largeur de la pièce voisine
         self.debloque_par = debloque_par  # identifiant de mission (mode carrière)
+        self.places = places              # places d'astronautes (0 : non habité)
         self.couleur = couleur
         self.description = description
 
@@ -45,6 +46,7 @@ _LISTE = [
     # --- Commande -----------------------------------------------------------
     ModelePiece("capsule", "Capsule Mk1", "Commande", "capsule", 1200, 2.0, 1.9, 600,
                 mono=120, couple=15_000, rcs=3_000, commande=True, parachute=True,
+                places=1,
                 description="Habitée. Parachute et RCS intégrés."),
     ModelePiece("sonde", "Sonde", "Commande", "sonde", 200, 1.2, 0.7, 350,
                 mono=25, couple=3_000, rcs=600, commande=True, debloque_par="orbite",
@@ -97,6 +99,7 @@ _LISTE = [
                 description="Accroché sur le côté d'une pièce : un vaisseau s'amarre perpendiculaire."),
     ModelePiece("module", "Module habitat", "Station", "module", 4000, 3.0, 6.0, 3000,
                 mono=150, couple=60_000, rcs=6_000, commande=True, debloque_par="orbite",
+                places=4,
                 description="Élément de station spatiale."),
     ModelePiece("panneaux", "Panneaux solaires", "Station", "panneaux", 300, 1.5, 1.0, 800,
                 debloque_par="orbite", couleur=(110, 114, 126),

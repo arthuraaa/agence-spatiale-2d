@@ -7,6 +7,7 @@ from .vaisseau import Vaisseau
 from .corps import Corps
 from .manoeuvre import Manoeuvre
 from . import pilote as mod_pilote
+from . import equipage as mod_equipage
 
 _DOSSIER_JEU = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -32,6 +33,7 @@ def vaisseau_vers_dict(u, v):
         "racine": next((i for i, p in enumerate(v.pieces) if p is v.racine), -1),
         # séparation récente : l'index de l'autre vaisseau (le lien anti-recollage est refait au chargement)
         "separe_de": next((i for i, w in enumerate(u.vaisseaux) if w.id == v.separe_de), None),
+        "equipage": list(v.equipage),
     }
 
 
@@ -49,6 +51,9 @@ def univers_vers_dict(u):
         "cible": cible,
         "triche": dict(u.triche),
         "drapeaux_sol": list(u.drapeaux_sol),
+        "astronautes": list(u.reserve),
+        "astronautes_perdus": list(u.perdus),
+        "sauvetage": dict(u.sauvetage) if u.sauvetage else None,
         # le pilote automatique suit la partie : il reprendra où il en était au chargement
         "pilote": mod_pilote.programme_vers_dict(u.pilote) if u.pilote is not None else None,
     }
@@ -62,6 +67,13 @@ def dict_vers_univers(d):
     u.missions_faites = set(d.get("missions", []))
     u.triche = dict(d.get("triche", {}))
     u.drapeaux_sol = list(d.get("drapeaux_sol", []))
+    # vieilles sauvegardes : réserve de départ, aucun astronaute perdu ni contrat en cours
+    u.reserve = list(d.get("astronautes", mod_equipage.RESERVE_DEPART))
+    u.perdus = list(d.get("astronautes_perdus", []))
+    u.sauvetage = dict(d.get("sauvetage") or None) if d.get("sauvetage") else None
+    if u.sauvetage and "nom" in u.sauvetage:         # la capsule du contrat doit exister
+        if all(v["nom"] != u.sauvetage["nom"] for v in d["vaisseaux"]):
+            u.sauvetage = None
     sur_rails = []
     for dv in d["vaisseaux"]:
         pieces = [Piece.depuis_dict(x) for x in dv["pieces"]]
@@ -73,6 +85,7 @@ def dict_vers_univers(d):
         v.sas, v.rcs = dv.get("sas", "stab"), dv.get("rcs", False)
         v.ref_vitesse = dv.get("ref", "orbite")
         v.drapeaux = set(dv.get("drapeaux", []))
+        v.equipage = list(dv.get("equipage", []))
         v.vitesse_sol = dv.get("vitesse_sol", 0.0)
         v.roulages = dict(dv.get("roulages", {}))
         if dv.get("noeud"):

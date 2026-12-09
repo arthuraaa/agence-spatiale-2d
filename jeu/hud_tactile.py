@@ -135,6 +135,8 @@ class HudTactile(Hud):
         rare = []
         if u.peut_recuperer(a):
             rare.append((t("Récupérer"), sc.recuperer))
+        if u.peut_evacuer(a) is not None:          # capsule en détresse tout près
+            rare.append((t("Évacuer"), sc.evacuer))
         if a.jonctions():
             rare.append((t("Désamarrer"), u.desamarrer))
             rare.append((t("Carburant"), lambda: sc.ouvrir("carburant")))

@@ -135,6 +135,10 @@ class SceneVol:
         if self.u.recuperer(self.u.actif):
             self.app.aller_hangar()
 
+    def evacuer(self):
+        """Transfert l'astronaute de la capsule en détresse vers le vaisseau actif."""
+        self.u.evacuer(self.u.actif)
+
     def _sons(self, dt):
         """Bruitages demandés par la simulation, et volume des boucles (moteur, vent, RCS)."""
         u, a = self.u, self.u.actif

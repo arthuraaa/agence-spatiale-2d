@@ -6,6 +6,7 @@ from .constantes import (ACCELERATIONS, BLANC, GRIS, GRIS_FONCE, CYAN, ORANGE, V
                          MAGENTA, BLEU_PLAN)
 from . import manoeuvre as mod_manoeuvre
 from . import pilote as mod_pilote
+from . import equipage as mod_equipage
 from . import reglages
 from .corps import Corps
 from .orbite import INFINI
@@ -17,6 +18,11 @@ from .textes import t
 LIBELLES_SAS = [("off", "OFF"), ("stab", "STAB"), ("pro", "PRO"), ("retro", "RETRO"),
                 ("rad+", "RAD+"), ("rad-", "RAD-"), ("cible", "CIBLE"), ("anti", "ANTI")]
 NOEUD_RECT = (10, 256, 270)          # panneau du nœud de manœuvre : x, y, largeur
+
+
+def dy_noeud(u):
+    """Décalage du panneau nœud quand la bande « À secourir » occupe sa place."""
+    return 30 if u.vaisseau_detresse() is not None else 0
 
 
 def compte_a_rebours(s):
@@ -106,6 +112,9 @@ class Hud:
             if u.peut_recuperer(a):
                 b.append(Bouton((x, y, 150, 28), t("Récupérer"), sc.recuperer))
                 y -= 32
+            if u.peut_evacuer(a) is not None:          # capsule en détresse tout près
+                b.append(Bouton((x, y, 150, 28), t("Évacuer"), sc.evacuer))
+                y -= 32
             if a.jonctions():
                 b.append(Bouton((x, y, 150, 28), t("Désamarrer (U)"), u.desamarrer))
                 y -= 32
@@ -145,6 +154,7 @@ class Hud:
                                                           "nord": "Nord"}[sc.cam.mode]), sc.changer_camera, 12))
             if a.noeud is not None:                       # boutons du panneau de manœuvre
                 nx, ny, nl = NOEUD_RECT
+                ny += dy_noeud(u)                         # la bande « À secourir » décale le panneau
                 yb = ny + infos_noeud(u, a)[1] - 32
                 for dx, larg, lib, act in ((0, 56, t("− tour"), lambda: u.decaler_noeud(-1)),
                                            (60, 56, t("+ tour"), lambda: u.decaler_noeud(+1)),
@@ -166,10 +176,11 @@ class Hud:
         a = u.actif
         if a is not None:
             self._vol(surf, u, a)
+            dy = dy_noeud(u)
             if a.noeud is not None:
-                self._noeud(surf, u, a)
+                self._noeud(surf, u, a, dy)
             elif reglages.AIDES:
-                self._atterrissage(surf, u, a, NOEUD_RECT)
+                self._atterrissage(surf, u, a, (NOEUD_RECT[0], NOEUD_RECT[1] + dy, NOEUD_RECT[2]))
             self._jauges(surf, u, a, h)
             self._cadran(surf, u, cam, a, l // 2 - 124, h - 72)
         self._temps(surf, u, l)
@@ -196,6 +207,8 @@ class Hud:
                                                if a.mode != "pose" else 0.0)),
                   (t("Vitesse ({ref})", ref=a.ref_vitesse), fmt_vitesse(hypot(rvx, rvy))),
                   (t("Vit. verticale"), fmt_vitesse(v_vert))]
+        if a.places():
+            lignes.append((t("Équipage"), "%d/%d" % (len(a.equipage), a.places())))
         if a.foreuse()[0] > 0.0:                      # foreuse en train de mordre le sol
             lignes.append((t("Foreuse"), "+%s kg/s" % fmt_nombre(a.foreuse()[0], 1)))
         if a.roues() and a.mode == "pose":            # le rover roule : vitesse et distance
@@ -218,6 +231,12 @@ class Hud:
             texte(surf, t("Objectif : ") + t(m.titre), (20, 208), 13, JAUNE, gras=True)
             desc = t(m.description)
             texte(surf, desc[:44] + ("…" if len(desc) > 44 else ""), (20, 226), 12, GRIS)
+        s = u.vaisseau_detresse()                     # rappel du contrat de sauvetage en cours
+        if s is not None:
+            panneau(surf, (10, 252, 270, 26), alpha=170)
+            texte(surf, t("À secourir : {nom} (+{prime})",
+                          nom=s.nom, prime=mod_equipage.format_prime(u.sauvetage.get("prime", 0))),
+                  (20, 258), 12, CYAN)
 
     def _menu_pilote(self, surf, u, souris, l, h):
         """Liste des aides utilisables maintenant (bouton PILOTE, ou touche G)."""
@@ -265,10 +284,11 @@ class Hud:
             texte(surf, val, (x + larg - 10, yy), 13 if not petit else 14, coul, ancre="hd")
             yy += 20
 
-    def _noeud(self, surf, u, a):
+    def _noeud(self, surf, u, a, dy=0):
         """Panneau récapitulatif de la manœuvre planifiée."""
         lignes, haut = infos_noeud(u, a)
         x, y, larg = NOEUD_RECT
+        y += dy
         panneau(surf, (x, y, larg, haut))
         texte(surf, t("NŒUD DE MANŒUVRE"), (x + 10, y + 12), 14, BLEU_PLAN, gras=True)
         yy = y + 40

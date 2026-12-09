@@ -14,6 +14,8 @@ from .interface import (texte, texte_multiligne, panneau, Bouton, fmt_nombre, fm
                         fmt_duree, police)
 from .tactile import Doigts
 from . import sons, plateforme
+from . import equipage as mod_equipage
+from .constantes import RECRUTEMENT_PRIX
 from .textes import t
 
 HORS_ECRAN = (-100, -100)          # « position de la souris » sur écran tactile : pas de survol
@@ -509,6 +511,8 @@ class SceneHangar:
                   (t("Hauteur"), "%.1f m" % sum(p.m.h for p in pieces)),
                   (t("Prix"), fmt_nombre(prix_plan(self.cles))),
                   (t("Δv total (vide)"), "%s m/s" % fmt_nombre(sum(e["dv"] for e in etages)))]
+        if self.u.reserve:
+            lignes.append((t("Astronautes : {n}", n=len(self.u.reserve)), ""))
         y = 94
         for nom, val in lignes:
             texte(surf, nom, (x + 16, y), 14, GRIS)
@@ -544,6 +548,8 @@ class SceneHangar:
             texte(surf, t(m.nom), (x + 16, y), 14, CYAN, gras=True)
             y += 20
             infos = []
+            if m.places:
+                infos.append(t("Places : {n}", n=m.places))
             if m.poussee:
                 infos.append(t("Poussée {kn} kN · Isp {ispv} s (vide) / {isps} s (sol)",
                                kn=m.poussee / 1000, ispv=m.isp_vide, isps=m.isp_sol))
@@ -564,6 +570,14 @@ class SceneHangar:
         demi = (self.ld - 36) // 2
         self.boutons.append(Bouton((x + 14, by, demi, petit), t("Modèles…"), self._basculer_modeles, 15))
         self.boutons.append(Bouton((x + 22 + demi, by, demi, petit), t("Tout vider"), self._vider, 15))
+        if self.u.bac_a_sable:
+            lib_recruter, actif_recruter = t("Recruter"), True
+        else:
+            lib_recruter = t("Recruter ({prix})", prix=fmt_nombre(RECRUTEMENT_PRIX))
+            actif_recruter = self.u.fonds >= RECRUTEMENT_PRIX
+        by -= petit + 6
+        self.boutons.append(Bouton((x + 14, by, self.ld - 28, petit), lib_recruter,
+                                   self.recruter, 15, actif=actif_recruter))
         by -= petit + 6
         self.boutons.append(Bouton((x + 14, by, self.ld - 28, petit),
                                    t("Suivi des vols") if self.tactile else t("Suivi des vols (Échap)"),
@@ -603,6 +617,13 @@ class SceneHangar:
 
     def _vider(self):
         self.cles, self.selection = [], None
+
+    def recruter(self):
+        if mod_equipage.recruter(self.u):
+            sons.jouer("succes")
+            self.message = None
+        else:
+            self.message = t("Aucun astronaute disponible")
 
 
 def dessiner_libelles_modeles(scene, surf):
