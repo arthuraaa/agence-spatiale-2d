@@ -124,6 +124,12 @@ préférer la CI). Pistes en cas d'échec :
    recompilation de pygame ») : à retirer quand la recette est stable.
 5. Construction abîmée : changer la clé de cache du workflow (un commentaire dans
    `buildozer.spec` suffit) pour repartir d'un cache vierge.
+6. « Failed to find package build-tools;… » : buildozer demande la build-tools la plus
+   haute du catalogue, sous un nom parfois déformé (38.0.0-rc1 → « 38.0.0rc1 », et la
+   38.0.0 stable n'existe pas). L'étape CI « Installer les build-tools stables »
+   pré-installe la dernière stable (37.0.0) et `android.skip_update = True`
+   (`buildozer.spec`) fait que buildozer n'installe plus rien ; si la 37.0.0 quitte un
+   jour le catalogue, mettre à jour la version dans le workflow.
 L'**APK rapide** (`outils/apk_rapide/`) sert seulement aux tests : il réutilise le moteur
 compilé d'un APK « donneur » (ancien, non aligné sur 16 Ko) et `verifier_paquet.py` le refuse.
 
