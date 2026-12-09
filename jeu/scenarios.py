@@ -2,8 +2,9 @@
 """
 Scénarios : des missions historiques à rejouer.
 
-    Spoutnik 1 (1957), Vostok 1 (1961), Apollo 11 (1969), Apollo 13 (1970),
-    Luna 2 (1959), Apollo-Soyouz (1975), Voyager 2 (1977), Cassini-Huygens (1997).
+    Spoutnik 1 (1957), Luna 2 (1959), Vostok 1 (1961), Gemini 6A et 7 (1965),
+    Apollo 11 (1969), Apollo 13 (1970), Salyut 1 (1971), Apollo-Soyouz (1975),
+    Voyager 2 (1977), Cassini-Huygens (1997), New Horizons (2006).
 
 Même moteur que les tutoriels (tutoriel.py) : une situation de départ, des objectifs validés
 tout seuls, une bulle qui explique, « Réessayer » après un crash, et une partie à part qui ne
@@ -13,7 +14,7 @@ Les vaisseaux changent de nom quand on les amarre ou les sépare : les objectifs
 les pièces de commande (« la capsule d'Eagle est posée sur la Lune »), qui gardent leur
 propriétaire d'origine.
 """
-from math import atan2, cos, sin, sqrt, pi
+from math import atan2, cos, hypot, sin, sqrt, pi
 
 from .orbite import Orbite
 from .vaisseau import construire
@@ -29,6 +30,13 @@ SOYOUZ = ["port", "capsule", "decoupleur", "reservoir_m", "alize", "port"]  # le
 VOYAGER = ["sonde", "panneaux", "reservoir_m", "moustique", "decoupleur", "reservoir_l",
            "reservoir_l", "atome", "decoupleur", "reservoir_xxl", "reservoir_xxl", "titan"]
 CASSINI = ["sonde", "panneaux", "reservoir_xxl", "atome"]                 # déjà en route pour Saturne
+GEMINI6 = ["capsule", "reservoir_s", "moustique",                         # Gemini 6A : le rendez-vous,
+           "decoupleur", "reservoir_m", "reservoir_l", "reservoir_l", "mistral"]   # et rien à amarrer
+GEMINI7 = ["capsule", "reservoir_s", "moustique"]         # déjà en orbite depuis onze jours
+SOYOUZ11 = ["port", "capsule", "decoupleur", "reservoir_m", "alize",         # le lanceur de
+            "decoupleur", "reservoir_l", "reservoir_l", "mistral"]           # Soyouz 11 (port au nez)
+SALYUT = ["port", "module", "panneaux", "module", "reservoir_s"]   # la 1ʳᵉ station (port au nez)
+HORIZONS = VOYAGER                         # New Horizons : même lanceur lourd que Voyager
 
 
 # --------------------------------------------------------------------------- outils
@@ -165,6 +173,33 @@ def _depart_cassini(app, u):
     _vue_orbite(app, terre.R + 60_000)
 
 
+def _depart_gemini(app, u):
+    """Gemini 7 déjà en orbite ; Gemini 6A attend au pas de tir pour rejoindre en volant
+    en formation : aucun des deux n'a de port d'amarrage."""
+    terre = u.terre
+    placer_en_orbite(u, construire("Gemini 7", GEMINI7, terre), terre, 12_000, 0.2)
+    u.lancer("Gemini 6A", GEMINI6)
+    app.aller_vol()
+    _vue_orbite(app, terre.R + 12_000)
+
+
+def _depart_salyut(app, u):
+    """Salyut 1 en orbite (la première station) ; Soyouz 11 attend au pas de tir."""
+    terre = u.terre
+    placer_en_orbite(u, construire("Salyut 1", SALYUT, terre), terre, 12_000, 0.4)
+    u.lancer("Soyouz 11", SOYOUZ11)
+    app.aller_vol()
+    _vue_orbite(app, terre.R + 12_000)
+
+
+def _depart_horizons(app, u):
+    """New Horizons en orbite d'attente basse, réservoirs pleins : prête à filer vers Pluton."""
+    terre = u.terre
+    placer_en_orbite(u, construire("New Horizons", HORIZONS, terre), terre, 12_000, 1.2)
+    app.aller_vol()
+    _vue_orbite(app, terre.R + 12_000)
+
+
 def _impact_sur(corps_nom):
     """Une explosion vient-elle de se produire sur ce corps ? (l'effet dure 1,6 s, largement vu)"""
     def fini(t, sc):
@@ -178,6 +213,18 @@ def _cible_est(nom):
     def fini(t, sc):
         return (sc.u.cible is not None and not isinstance(sc.u.cible, Corps)
                 and sc.u.cible is vaisseau_de(sc.u, nom))
+    return fini
+
+
+def _distance_gemini(marge):
+    """Gemini 6A est à moins de `marge` mètres de Gemini 7 (rendez-vous sans amarrage :
+    aucun des deux n'a de port d'amarrage)."""
+    def fini(t, sc):
+        c = vaisseau_de(sc.u, "Gemini 7")
+        if c is None or sc.u.actif is None:
+            return False
+        e1, e2 = sc.u.etat(sc.u.actif), sc.u.etat(c)
+        return hypot(e1[0] - e2[0], e1[1] - e2[1]) < marge
     return fini
 
 
@@ -235,6 +282,29 @@ MISSIONS = [
     ], conseil="au retour, largue le module de service avant l'atmosphère et ouvre le parachute "
                "sous 250 m/s.", genre="mission", annee=1961),
 
+    Scenario("gemini", "Gemini 6A et 7", "Le premier rendez-vous habité",
+             _depart_gemini, [
+        Etape("15 décembre 1965. Gemini 7 vole depuis onze jours : Borman et Lovell testent "
+              "le vol de longue durée dans une capsule minuscule. Gemini 6A l'attend au pas "
+              "de tir — rejoins-la pour le premier rendez-vous de deux vaisseaux habités !"),
+        Etape("Cible Gemini 7 : dézoome, {TAPER} dessus, puis « Cibler ».",
+              _cible_est("Gemini 7")),
+        Etape("Décolle : {GAZ}, et mets Gemini 6A en orbite : périapside au-dessus de 8 km. "
+              "[[Besoin d'aide ? {PILOTE}, puis « Mise en orbite ».|]]",
+              lambda t, sc: _pe(sc.u) > 8000 and sc.u.actif.gaz == 0.0),
+        Etape("Rattrape Gemini 7 : pose un nœud prograde jusqu'à ce que ta trajectoire croise "
+              "la sienne (la cible fait voir la rencontre), exécute-le, puis approche au RCS "
+              "jusqu'à moins de 2 km.",
+              _distance_gemini(2_000)),
+        Etape("Finale : moins de 200 m de Gemini 7. Ni l'un ni l'autre n'a de port d'amarrage : "
+              "c'est du vol en formation, approche à la main !",
+              _distance_gemini(200)),
+        Etape("À moins de 200 m ! Schirra et Stafford volent en formation pendant trois "
+              "orbites, et les deux capsules écoutent la même émission. L'année suivante, "
+              "Gemini 8 amarre son étage Agena : le premier amarrage de l'Histoire."),
+    ], conseil="cible Gemini 7 pour voir la rencontre se dessiner ; une petite poussée au "
+               "bon moment vaut mieux qu'une grande.", genre="mission", annee=1965),
+
     Scenario("apollo11", "Apollo 11", "Se poser sur la Lune, puis rentrer",
              _depart_apollo11, [
         Etape("Juillet 1969. Columbia (le vaisseau de commande) et Eagle (le module lunaire) tournent "
@@ -291,6 +361,27 @@ MISSIONS = [
               "« l'échec réussi »."),
     ], conseil="largue Aquarius et le module de service avant l'atmosphère, puis ouvre le parachute "
                "sous 250 m/s.", genre="mission", annee=1970),
+
+    Scenario("salyut", "Salyut 1", "La première station",
+             _depart_salyut, [
+        Etape("19 avril 1971 : l'URSS met en orbite Salyut 1, la première station spatiale de "
+              "l'histoire — un habitat, des panneaux solaires, un port d'amarrage. Le 6 juin, "
+              "Soyouz 11 décolle pour s'y amarrer, avec trois cosmonautes à bord."),
+        Etape("Décolle : {GAZ}, et mets Soyouz 11 en orbite : périapside au-dessus de 8 km. "
+              "[[Besoin d'aide ? {PILOTE}, puis « Mise en orbite ».|]]",
+              lambda t, sc: _pe(sc.u) > 8000 and sc.u.actif.gaz == 0.0),
+        Etape("Cible la station : dézoome, {TAPER} sur Salyut 1, puis « Cibler ».",
+              _cible_est("Salyut 1")),
+        Etape("Rejoins la station et amarre-toi à son port. [[{PILOTE}, puis « Rendez-vous et "
+              "amarrage » (il faut être à moins de 5 km)|Approche-toi d'abord avec un nœud "
+              "de manœuvre, puis finis au RCS en visant le port du nez.]]",
+              lambda t, sc: vaisseau_de(sc.u, "Soyouz 11") is not None
+              and vaisseau_de(sc.u, "Soyouz 11") is vaisseau_de(sc.u, "Salyut 1")),
+        Etape("Dobrovolski, Volkov et Patsaïev passent 23 jours à bord : un record. Mais au "
+              "retour, la soupape de la capsule s'ouvre en plein vide et la cabine se vide "
+              "d'air. Depuis, les cosmonautes de Soyouz volent en combinaison pressurisée."),
+    ], conseil="cible la station d'abord : le pilote sait faire le rendez-vous et l'amarrage "
+               "tout seul (option « Aides »).", genre="mission", annee=1971),
 
     Scenario("luna2", "Luna 2", "Le premier objet sur la Lune",
              _depart_pas_de_tir("Luna 2", ["sonde", "reservoir_m", "alize", "decoupleur",
@@ -375,6 +466,28 @@ MISSIONS = [
               "en douceur dans la lointaine périphérie du système solaire."),
     ], conseil="cible Saturne dès le départ ; à l'arrivée, freine à la périapside en SAS RÉTRO "
                "jusqu'à ce que l'orbite se ferme.", genre="mission", annee=1997),
+
+    Scenario("horizons", "New Horizons", "Vers Pluton",
+             _depart_horizons, [
+        Etape("Janvier 2006 : New Horizons, la sonde la plus rapide jamais lancée, attend en "
+              "orbite basse, réservoirs de son moteur nucléaire pleins. Objectif : Pluton, la "
+              "dernière planète jamais visitée — 9 ans et demi de voyage en perspective !"),
+        Etape("Cible Pluton (dézoome, puis {TAPER} dessus) et planifie le transfert. "
+              "[[{PILOTE} : « Transfert vers Pluton ». La fenêtre de tir peut être dans "
+              "plusieurs jours : accélère le temps !|Pose un nœud d'évasion dont la "
+              "trajectoire croise Pluton au moment où elle y sera.]]",
+              lambda t, sc: sc.u.actif is not None and sc.u.actif.noeud is not None),
+        Etape("Exécute la manœuvre, puis croise : des mois dans le noir, moteur nucléaire "
+              "à l'économie. Personne ne vise Pluton du premier coup : en croisière, "
+              "redemande le transfert, le pilote posera une correction de cap à exécuter. "
+              "Accélère le temps !",
+              lambda t, sc: sc.u.actif is not None and "soi:Pluton" in sc.u.actif.drapeaux),
+        Etape("14 juillet 2015 : après cinq milliards de kilomètres, New Horizons survole "
+              "Pluton à 50 000 km/h et photographie son cœur glacé, Sputnik Planitia. La "
+              "sonde file encore vers la ceinture de Kuiper, et elle parle toujours."),
+    ], conseil="cible Pluton dès le départ ; le pilote attend la fenêtre de tir en accélérant "
+               "le temps, puis pousse tout seul ; en croisière, redemande le transfert pour "
+               "la correction de cap.", genre="mission", annee=2006),
 ]
 
 for _m in MISSIONS:

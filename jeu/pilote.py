@@ -283,6 +283,38 @@ def planifier_transfert(u, v, cible):
         return False
     o, c = v.troncons[0].orbite, v.corps
     periode = o.periode
+    if c is cible.parent and c.parent is None:              # croisière interplanétaire :
+        t_n = u.t + 3600.0                                  # le cap se corrige d'un coup de poussée
+        base = _chercher(u, v, cible, c, [(t_n, 0.0)])
+        if base is None:
+            u.dire(t("Transfert : aucune trajectoire trouvée"), (255, 150, 60), 4)
+            return False
+        if base[3]:
+            u.dire(t("Déjà en route vers {corps} : rien à corriger", corps=t(cible.nom)),
+                   (120, 230, 140), 5)
+            return False
+        meilleur = base
+        pas = 0.02
+        for _ in range(3):                                  # grossier puis fin, puis très fin :
+            grille = [(t_n, k * pas) for k in range(-100, 101)]   # la fenêtre d'arrivée est étroite
+            m = _chercher(u, v, cible, c, grille)
+            if m is not None and m[0] < meilleur[0]:
+                meilleur = m
+            if meilleur[3]:
+                break
+            pas /= 100.0
+        _, instant, dv, rencontre, d = meilleur
+        if not rencontre and d > 0.5 * base[4]:
+            u.dire(t("Transfert : aucune trajectoire trouvée"), (255, 150, 60), 4)
+            return False                                    # rien ne vaut la peine d'allumer
+        u.placer_noeud(instant, pro=dv)
+        if rencontre:
+            u.dire(t("Correction de trajectoire vers {corps} planifiée : {dv:+.2f} m/s",
+                     corps=t(cible.nom), dv=dv), (120, 230, 140), 6)
+        else:
+            u.dire(t("Correction de trajectoire vers {corps} : passage resserré à {km:.0f} km ({dv:+.2f} m/s)",
+                     corps=t(cible.nom), km=d / 1e3, dv=dv), (255, 200, 90), 6)
+        return True
     if cible.parent is c:                                   # une lune : on vise son orbite
         pas = periode / 72.0
         candidats = [(u.t + (k + 0.5) * pas, _dv_pour_apoapside(v, u.t + (k + 0.5) * pas, cible.a))
@@ -303,6 +335,15 @@ def planifier_transfert(u, v, cible):
         if mieux is not None and mieux[0] < meilleur[0]:
             meilleur = mieux
         _, instant, dv, rencontre, d = meilleur
+    if not rencontre:                                       # la fenêtre d'arrivée est étroite :
+        for pas in (0.02, 0.002):                           # sans rencontre, on cherche très fin
+            mieux = _chercher(u, v, cible, cible.parent,
+                              [(instant, dv + k * pas) for k in range(-30, 31)])
+            if mieux is not None and mieux[0] < meilleur[0]:
+                meilleur = mieux
+            _, instant, dv, rencontre, d = meilleur
+            if rencontre:
+                break
     u.placer_noeud(instant, pro=dv)
     quand = "" if attente is None else t(" (fenêtre de tir dans {j:.1f} j)", j=attente / 86400.0)
     if rencontre:

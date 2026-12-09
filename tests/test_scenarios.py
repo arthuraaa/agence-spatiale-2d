@@ -5,7 +5,7 @@ os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
 os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
 os.environ["AGENCE_LANGUE"] = "fr"          # ce test clique sur des libellés français
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-from math import hypot
+from math import atan2, hypot
 import pygame
 import main as jeu_main
 from jeu import tutoriel, pilote, reglages, scenarios
@@ -237,9 +237,111 @@ def cassini():
     return app
 
 
+def gemini():
+    """Gemini 6A/7 : rendez-vous SANS amarrage (aucun des deux n'a de port) :
+    l'aide s'arrête à 5 km, puis l'approche finale se pilote à la main."""
+    app = nouvelle("gemini")
+    tourner(app, lambda a: etape(a) == 1)
+    u = app.univers
+    g7 = scenarios.vaisseau_de(u, "Gemini 7")
+    u.cibler(g7)
+    tourner(app, lambda a: etape(a) == 2)
+    pilote_auto(app, pilote.MiseEnOrbite())
+    tourner(app, lambda a: etape(a) == 3)
+    journal = lambda txt: print("   t=%6.0f s  étape %s  %s" % (u.t, etape(app), txt))
+    pilote_auto(app, pilote.RendezVous(g7)); journal("l'aide s'arrête : plus de port")
+    def approcher(a):
+        """Vol en formation à la main : viser Gemini 7 à une allure qui décroît."""
+        u = a.univers; v = u.actif
+        c = scenarios.vaisseau_de(u, "Gemini 7")
+        if c is None or v is None:
+            return
+        e1, e2 = u.etat(v), u.etat(c)
+        dx, dy, dvx, dvy = e2[0] - e1[0], e2[1] - e1[1], e2[2] - e1[2], e2[3] - e1[3]
+        d, vr = hypot(dx, dy), hypot(dvx, dvy)
+        fermeture = (dvx * dx + dvy * dy) / d           # > 0 : je me rapproche de Gemini 7
+        v_ref = max(2.0, min(15.0, (d - 150.0) / 12.0))   # ralentir en s'approchant
+        ecart = fermeture - v_ref
+        if ecart > 0.5 and vr > 0.5:                    # trop vite : freiner la vitesse relative
+            # ma vitesse relative à Gemini 7 est -dv : freiner = pousser dans le sens dv
+            cap = atan2(dvy, dvx)
+        elif ecart < -0.5:                              # trop lent (ou je m'éloigne) : foncer
+            cap = atan2(dy, dx)
+        else:
+            v.gaz = 0.0                                 # zone morte : on laisse glisser
+            return
+        v.sas, v.cap_pilote = "pilote", cap
+        err = abs(((v.angle - cap) + 3.14159) % 6.28318 - 3.14159)
+        v.gaz = 0.0 if err > 0.2 else min(1.0, 0.08 + abs(ecart) / 10.0)
+    tourner(app, lambda a: a.tuto.termine, approcher); journal("vol en formation")
+    return app
+
+
+def salyut():
+    """Salyut 1 : mise en orbite, puis rendez-vous et amarrage à la première station."""
+    app = nouvelle("salyut")
+    tourner(app, lambda a: etape(a) == 1)
+    pilote_auto(app, pilote.MiseEnOrbite())
+    tourner(app, lambda a: etape(a) == 2)
+    u = app.univers
+    salyut = scenarios.vaisseau_de(u, "Salyut 1")
+    u.cibler(salyut)
+    tourner(app, lambda a: etape(a) == 3)
+    pilote_auto(app, pilote.RendezVous(salyut))
+    tourner(app, lambda a: a.tuto.termine)
+    return app
+
+
+def horizons():
+    """New Horizons : fenêtre de tir vers Pluton, évasion, puis corrections de cap en croisière
+    (la poussée d'évasion, étalée sur l'orbite, décale toujours un peu la phase d'arrivée)."""
+    app = nouvelle("horizons")
+    tourner(app, lambda a: etape(a) == 1)
+    u = app.univers
+    pluton = u.par_nom["Pluton"]
+    u.cibler(pluton)
+    tourner(app, lambda a: a.univers.actif.troncons)
+    def fenetre(a):            # la fenêtre peut être dans plusieurs jours : accélérer le temps
+        a.univers.accel = MAX
+        return pilote.planifier_transfert(a.univers, a.univers.actif, pluton)
+    tourner(app, fenetre)
+    pilote_auto(app, pilote.ExecuterNoeud())
+    journal = lambda txt: print("   t=%6.0f s  étape %s  %s" % (u.t, etape(app), txt))
+    dernier = [-1e18]                       # une tentative de correction toutes les ~6 j de jeu
+    devie = [False]                         # comme le vrai New Horizons, la brûlure n'est pas parfaite
+    corrige = [False]                       # le pilote doit alors poser une correction de cap
+    def croiser(a):
+        """Croisière : temps au maximum, et correction de cap comme le vrai New Horizons."""
+        u = a.univers; v = u.actif
+        if u.pilote is not None:
+            return                          # le pilote règle lui-même le temps pendant la manœuvre
+        if v is None or v.corps is not pluton.parent:
+            u.accel = MAX                   # encore dans la Terre : on file
+            return
+        if v.noeud is not None:
+            return                          # une correction attend d'être exécutée
+        u.accel = MAX
+        if not devie[0]:                    # léger excès de poussée : il décale l'arrivée de ~1 mois
+            devie[0] = True
+            n = hypot(v.vx, v.vy) + 1e-9
+            v.vx += 0.5 * v.vx / n
+            v.vy += 0.5 * v.vy / n
+        if u.t - dernier[0] < 5e5:
+            return
+        dernier[0] = u.t
+        if pilote.planifier_transfert(u, v, pluton) and v.noeud is not None:
+            if devie[0]:
+                corrige[0] = True
+            u.lancer_pilote(pilote.ExecuterNoeud())
+    tourner(app, lambda a: a.tuto.termine, croiser, limite=4 * 60 * 60 * 60)
+    assert corrige[0], "le pilote n'a jamais posé la correction de cap en croisière"
+    journal("entrée dans la SOI de Pluton")
+    return app
+
+
 def test_missions_jouees_jusquau_bout():
-    for nom in ("spoutnik", "vostok", "apollo13", "apollo11", "luna2", "apollo_soyouz",
-                "voyager2", "cassini"):
+    for nom in ("spoutnik", "vostok", "gemini", "apollo13", "apollo11", "salyut", "luna2",
+                "apollo_soyouz", "voyager2", "cassini", "horizons"):
         t0 = time.time()
         app = globals()[nom]()
         assert app.tuto.termine and nom in reglages.TUTOS_FAITS

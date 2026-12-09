@@ -121,11 +121,16 @@ que les tutoriels : chaque objectif dit quoi faire, à toi de trouver comment.
 - **Spoutnik 1 (1957)** : mettre le premier satellite en orbite.
 - **Vostok 1 (1961)** : le tour de la Terre de Gagarine, puis le retour en parachute. Sa fusée
   a des boosters latéraux, comme la vraie.
+- **Gemini 6A & 7 (1965)** : deux capsules en orbite basse, à moins de 200 m l'une de l'autre.
+  Le premier rendez-vous spatial, sans amarrage : rapproche-toi à la main, aucun des deux
+  vaisseaux n'a de port.
 - **Apollo 11 (1969)** : Columbia et Eagle tournent autour de la Lune, amarrés. Sépare Eagle,
   pose-le, largue son étage de descente pour redécoller, rejoins Columbia, puis rentre sur
   Terre (l'aide « Retour vers la Terre » calcule la poussée pour quitter la Lune).
 - **Apollo 13 (1970)** : le module de service a explosé ; le moteur d'Aquarius, le module
   lunaire, doit ramener l'équipage.
+- **Salyut 1 (1971)** : la première station spatiale attend en orbite. Monte le Soyouz,
+  rejoins-la et amarre-toi à son port.
 - **Luna 2 (1959)** : le premier objet fabriqué par l'homme sur un autre monde. Pas
   d'atterrissage en douceur : orbite, transfert vers la Lune, et fonce !
 - **Apollo-Soyouz (1975)** : un Apollo et un Soyouz s'amarrent en orbite basse — la première
@@ -134,6 +139,9 @@ que les tutoriels : chaque objectif dit quoi faire, à toi de trouver comment.
   le transfert t'emmener dans sa sphère d'influence.
 - **Cassini-Huygens (1997)** : en orbite d'attente autour de la Terre, la sonde attend sa
   fenêtre de tir vers Saturne. À l'arrivée, freine pour rester en orbite.
+- **New Horizons (2006)** : la fenêtre de tir vers Pluton est étroite. Le pilote attend la
+  fenêtre et pousse vers l'évasion ; en croisière, redemande le transfert, il posera une
+  correction de cap à exécuter — personne ne vise Pluton du premier coup.
 
 Comme les tutoriels, les scénarios se jouent à part (ta carrière n'est pas touchée), proposent
 « Réessayer » après un crash, et sont cochés une fois réussis.
@@ -435,8 +443,8 @@ jeu/sons.py           sons fabriqués par le code (boucles et bruitages), cache 
 jeu/musique.py        musique d'ambiance composée en direct selon l'humeur du moment
 jeu/triche.py         menu secret : photos de la partie (retour en arrière), plein, options
 jeu/tutoriel.py       les huit tutoriels : situations de départ, étapes, bulle (moteur commun)
-jeu/scenarios.py      les missions historiques (Spoutnik, Vostok, Apollo 11 et 13, Luna 2,
-                      Apollo-Soyouz, Voyager 2, Cassini-Huygens)
+jeu/scenarios.py      les 11 missions historiques (Spoutnik, Luna 2, Vostok, Gemini, Apollo 11
+                      et 13, Salyut 1, Apollo-Soyouz, Voyager 2, Cassini, New Horizons)
 jeu/univers.py        la simulation : physique, rails, étages, amarrage, atterrissage,
                       drapeaux plantés
 jeu/missions.py       les 26 missions et leurs conditions
@@ -469,7 +477,7 @@ Les tests pilotent de vraies missions automatiquement (mise en orbite des 7 mod�
 atterrissage sur la Lune, amarrage, rentrée sous parachute, transfert vers Mars,
 planification puis exécution d'un nœud de manœuvre à la souris, boosters, transferts
 automatiques vers la Lune et Mars, rendez-vous et amarrage depuis le pas de tir,
-les huit tutoriels et les quatre missions historiques joués jusqu'au bout). `tests/test_tactile.py`
+les huit tutoriels et les onze missions historiques joués jusqu'au bout). `tests/test_tactile.py`
 fait tout le trajet du menu jusqu'à l'orbite avec des doigts simulés, et secoue
 l'interface tactile au hasard sur trois formats d'écran (20:9, 16:9, 4:3) ;
 `tests/captures.py` enregistre des captures d'écran sans ouvrir de fenêtre.
