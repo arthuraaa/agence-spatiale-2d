@@ -145,7 +145,8 @@ class SceneMenu:
         y0 = int(h * 0.30) + 34
         # la ligne des compteurs, sous le titre
         pieces = [t("stats_" + cle, n=reglages.STATS.get(cle, 0))
-                  for cle in ("lancements", "etages", "crashs", "amarrages", "poses")
+                  for cle in ("lancements", "etages", "crashs", "amarrages", "poses",
+                              "sauvetages", "contrats")
                   if reglages.STATS.get(cle, 0) > 0]
         texte(surf, " · ".join(pieces) if pieces else t("stats_aucune"),
               (l // 2, y0), 13, CYAN, ancre="hc")

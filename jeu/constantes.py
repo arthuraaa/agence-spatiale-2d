@@ -59,6 +59,11 @@ SAUVETAGE_DELAI = 3 * 24 * 3600   # temps entre deux capsules en détresse (s de
 SAUVETAGE_PRIME_MIN = 12_000      # prime minimale d'un sauvetage (F)
 SAUVETAGE_PRIME_MAX = 25_000      # prime maximale (orbité bas, proche, ...)
 
+# --- Contrats procéduraux ----------------------------------------------------
+CONTRATS_DELAI = 3 * 24 * 3600    # offres non acceptées renouvelées tous les 3 jours (s)
+CONTRATS_BASE = 3_000             # prime de base, multipliée par corps et type (F)
+CONTRATS_NB = 2                   # nombre d'offres affichées au hangar
+
 # --- Couleurs ---------------------------------------------------------------
 NOIR = (4, 6, 12)
 BLANC = (235, 238, 245)

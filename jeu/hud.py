@@ -7,6 +7,7 @@ from .constantes import (ACCELERATIONS, BLANC, GRIS, GRIS_FONCE, CYAN, ORANGE, V
 from . import manoeuvre as mod_manoeuvre
 from . import pilote as mod_pilote
 from . import equipage as mod_equipage
+from . import contrats as mod_contrats
 from . import reglages
 from .corps import Corps
 from .orbite import INFINI
@@ -21,8 +22,8 @@ NOEUD_RECT = (10, 256, 270)          # panneau du nœud de manœuvre : x, y, lar
 
 
 def dy_noeud(u):
-    """Décalage du panneau nœud quand la bande « À secourir » occupe sa place."""
-    return 30 if u.vaisseau_detresse() is not None else 0
+    """Décalage du panneau nœud quand les bandes « À secourir » ou « Contrat » occupent sa place."""
+    return 30 * ((u.vaisseau_detresse() is not None) + (u.contrat_actif is not None))
 
 
 def compte_a_rebours(s):
@@ -237,6 +238,14 @@ class Hud:
             texte(surf, t("À secourir : {nom} (+{prime})",
                           nom=s.nom, prime=mod_equipage.format_prime(u.sauvetage.get("prime", 0))),
                   (20, 258), 12, CYAN)
+        c = u.contrat_actif                           # rappel du contrat procédural accepté
+        if c is not None:
+            yc = 282 if s is not None else 252        # sous la bande de sauvetage, s'il y en a une
+            lib = t("Actif : {titre}", titre=mod_contrats.titre(c))
+            if not u.bac_a_sable:
+                lib += "  (+" + mod_equipage.format_prime(c["prime"]) + ")"
+            panneau(surf, (10, yc, 270, 26), alpha=170)
+            texte(surf, lib[:44] + ("…" if len(lib) > 44 else ""), (20, yc + 6), 12, JAUNE)
 
     def _menu_pilote(self, surf, u, souris, l, h):
         """Liste des aides utilisables maintenant (bouton PILOTE, ou touche G)."""

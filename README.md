@@ -251,6 +251,14 @@ confidentialité).
   requise) et la prime tombe (12 000 à 25 000, plus la capsule est haute). Le secouru
   rejoint la réserve à la récupération ; les missions *Premier vol habité* et
   *Astronautes sur la Lune*, et trois nouveaux jalons, récompensent les vols habités.
+- **Contrats** : le panneau « Contrats » du hangar propose en permanence deux missions
+  d'appoint générées aléatoirement — survoler, mettre en orbite, se poser ou rouler sur
+  un corps donné (jamais de posé sur une géante gazeuse). Accepte une offre (un seul
+  contrat à la fois, abandon possible) : dès qu'un vaisseau, n'importe lequel, gagne le
+  drapeau visé, la prime tombe — de 3 000 (survoler la Terre) à 120 000 (rouler sur
+  Pluton). Les offres se renouvellent tous les trois jours, ou dès qu'elles sont
+  acceptées ; une combinaison accomplie ne revient pas avant d'avoir fait le tour du
+  vivier. En bac à sable, les contrats se remplissent mais ne paient pas.
 
 ## Commandes (clavier AZERTY)
 
@@ -481,6 +489,7 @@ jeu/scenarios.py      les 11 missions historiques (Spoutnik, Luna 2, Vostok, Gem
 jeu/univers.py        la simulation : physique, rails, étages, amarrage, atterrissage,
                       roulage, drapeaux plantés
 jeu/equipage.py       astronautes : réserve, embarquement, sauvetage en orbite, recrutement
+jeu/contrats.py       contrats procéduraux : offres au hangar, primes d'appoint
 jeu/missions.py       les 31 missions et leurs conditions
 jeu/jalons.py         les jalons de la page Réussites
 jeu/album.py          l'album photo : captures des posés et amarrages (dossier album/)

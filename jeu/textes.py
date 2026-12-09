@@ -1038,6 +1038,24 @@ TOUT = {
     "Pas de place libre à bord": {"fr": "Pas de place libre à bord", "en": "No free seat aboard"},
     "Aucun astronaute disponible": {"fr": "Aucun astronaute disponible", "en": "No astronaut available"},
     "Recruter": {"fr": "Recruter", "en": "Recruit"},
+    "stats_sauvetages": {"fr": "Sauvetages : {n}", "en": "Rescues: {n}"},
+
+    # ---- Contrats procéduraux (hangar) ----
+    "Contrats": {"fr": "Contrats", "en": "Contracts"},
+    "Survoler {corps}": {"fr": "Survoler {corps}", "en": "Fly by {corps}"},
+    "Orbite de {corps}": {"fr": "Orbite de {corps}", "en": "Orbit {corps}"},
+    "Posé sur {corps}": {"fr": "Posé sur {corps}", "en": "Land on {corps}"},
+    "Rouler sur {corps}": {"fr": "Rouler sur {corps}", "en": "Drive on {corps}"},
+    "Accepter": {"fr": "Accepter", "en": "Accept"},
+    "Abandonner": {"fr": "Abandonner", "en": "Abandon"},
+    "Actif : {titre}": {"fr": "Actif : {titre}", "en": "Active: {titre}"},
+    "Contrat rempli : {titre}  (+{prime})": {
+        "fr": "Contrat rempli : {titre}  (+{prime})",
+        "en": "Contract fulfilled: {titre}  (+{prime})"},
+    "Contrat rempli : {titre}": {"fr": "Contrat rempli : {titre}",
+                                 "en": "Contract fulfilled: {titre}"},
+    "stats_contrats": {"fr": "Contrats : {n}", "en": "Contracts: {n}"},
+
     "stats_aucune": {"fr": "Rien pour l'instant : lance une fusée, elle ne partira pas toute seule.", "en": "Nothing yet: launch a rocket — it won't fly by itself."},
     "stats_lancements": {"fr": "Lancements : {n}", "en": "Launches: {n}"},
     "stats_etages": {"fr": "Étages largués : {n}", "en": "Stages dropped: {n}"},

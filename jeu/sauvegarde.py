@@ -54,6 +54,10 @@ def univers_vers_dict(u):
         "astronautes": list(u.reserve),
         "astronautes_perdus": list(u.perdus),
         "sauvetage": dict(u.sauvetage) if u.sauvetage else None,
+        "contrats_offres": list(u.contrats_offres),
+        "contrat_actif": dict(u.contrat_actif) if u.contrat_actif else None,
+        "contrats_renouv": u.contrats_renouv,
+        "contrats_faits": [list(x) for x in u.contrats_faits],
         # le pilote automatique suit la partie : il reprendra où il en était au chargement
         "pilote": mod_pilote.programme_vers_dict(u.pilote) if u.pilote is not None else None,
     }
@@ -74,6 +78,11 @@ def dict_vers_univers(d):
     if u.sauvetage and "nom" in u.sauvetage:         # la capsule du contrat doit exister
         if all(v["nom"] != u.sauvetage["nom"] for v in d["vaisseaux"]):
             u.sauvetage = None
+    # vieilles sauvegardes : aucune offre ni contrat procédural, le vivier se régénère seul
+    u.contrats_offres = [dict(c) for c in d.get("contrats_offres", [])]
+    u.contrat_actif = dict(d.get("contrat_actif") or {}) or None
+    u.contrats_renouv = d.get("contrats_renouv")
+    u.contrats_faits = [list(x) for x in d.get("contrats_faits", [])]
     sur_rails = []
     for dv in d["vaisseaux"]:
         pieces = [Piece.depuis_dict(x) for x in dv["pieces"]]

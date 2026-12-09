@@ -30,6 +30,7 @@ from . import plateforme, reglages
 from . import missions as mod_missions
 from . import jalons
 from . import equipage as mod_equipage
+from . import contrats as mod_contrats
 from .textes import t
 
 MODES_SAS = ["stab", "pro", "retro", "rad+", "rad-", "cible", "anti", "manoeuvre"]
@@ -80,6 +81,10 @@ class Univers:
         self.reserve = list(mod_equipage.RESERVE_DEPART)   # astronautes au sol, prêts à voler
         self.perdus = []                  # astronautes morts en mission : leur nom n'est plus utilisé
         self.sauvetage = None             # contrat en cours {"nom", "prime"} ou pause {"prochain"}
+        self.contrats_offres = []         # offres du hangar [{"type", "corps", "prime"}]
+        self.contrat_actif = None         # contrat procédural accepté (un seul à la fois)
+        self.contrats_renouv = None       # échéance de renouvellement des offres (s de jeu)
+        self.contrats_faits = []          # combinaisons accomplies [["type", "corps"]]
         self._chrono_prediction = 0.0
         self._chrono_lent = 0.0
         self._cache_abs = (None, {})
@@ -1332,6 +1337,8 @@ class Univers:
                 mod_missions.verifier(self)
                 jalons.verifier(self)
                 mod_equipage.gerer(self)
+                mod_contrats.gerer(self)
+                mod_contrats.verifier(self)
         if a is not None and a.noeud is not None and not a.noeud.commencee:
             duree = mod_manoeuvre.duree_combustion(a, a.noeud.dv())[0]
             if self.t > a.noeud.t + max(60.0, duree):          # nœud jamais exécuté : on l'efface

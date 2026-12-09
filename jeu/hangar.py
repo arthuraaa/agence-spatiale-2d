@@ -15,6 +15,7 @@ from .interface import (texte, texte_multiligne, panneau, Bouton, fmt_nombre, fm
 from .tactile import Doigts
 from . import sons, plateforme
 from . import equipage as mod_equipage
+from . import contrats as mod_contrats
 from .constantes import RECRUTEMENT_PRIX
 from .textes import t
 
@@ -375,6 +376,7 @@ class SceneHangar:
         self._pile(surf, l, h)
         self._catalogue(surf, h)
         self._stats(surf, l, h)
+        self._contrats(surf, l, h)
         self._outils_selection(surf, l, h)
         souris = HORS_ECRAN if self.tactile else pygame.mouse.get_pos()
         for b in self.boutons:
@@ -596,6 +598,43 @@ class SceneHangar:
             self.boutons.insert(0, Bouton((mx + 8, my + 8 + 44 * (len(MODELES) + 1), 304, 40), "",
                                           self.coller_code))
 
+    def _contrats(self, surf, l, h):
+        """Panneau des contrats procéduraux, en haut à gauche de la zone d'assemblage."""
+        mod_contrats.gerer(self.u)            # offres garanties ici, même avant le premier vol
+        if self.app.tuto is not None or (self.u.contrat_actif is None
+                                         and not self.u.contrats_offres):
+            return
+        x = self.lg + 10
+        largeur = min(300, l - self.ld - x - 10)     # ne jamais déborder sur le panneau droit
+        etroit = largeur < 240                       # écran 4:3 : titre et bouton sur deux lignes
+        n = (1 if self.u.contrat_actif else 0) + len(self.u.contrats_offres)
+        panneau(surf, (x, 8, largeur, 8 + 18 + (40 if etroit else 30) * n), alpha=230)
+        texte(surf, t("Contrats").upper(), (x + 10, 14), 12, CYAN, gras=True)
+        y = 32
+        c = self.u.contrat_actif
+        if c is not None:
+            lib = t("Actif : {titre}", titre=mod_contrats.titre(c))
+            if not self.u.bac_a_sable:
+                lib += "  (+" + fmt_nombre(c["prime"]) + ")"
+            texte(surf, lib[:30 if etroit else 34], (x + 10, y + 5), 11 if etroit else 12, JAUNE)
+            if etroit:                               # bouton pleine largeur, sous le titre
+                self.boutons.append(Bouton((x + 10, y + 16, largeur - 20, 22),
+                                           t("Abandonner"), self.abandonner_contrat, 12))
+            else:
+                self.boutons.append(Bouton((x + largeur - 100, y, 92, 24),
+                                           t("Abandonner"), self.abandonner_contrat, 12))
+            y += 40 if etroit else 30
+        for k, offre in enumerate(self.u.contrats_offres):
+            lib = "%s  (+%s)" % (mod_contrats.titre(offre), fmt_nombre(offre["prime"]))
+            texte(surf, lib[:30 if etroit else 34], (x + 10, y + 5), 11 if etroit else 12, BLANC)
+            if etroit:
+                self.boutons.append(Bouton((x + 10, y + 16, largeur - 20, 22), t("Accepter"),
+                                           lambda k=k: self.accepter_contrat(k), 12))
+            else:
+                self.boutons.append(Bouton((x + largeur - 100, y, 92, 24), t("Accepter"),
+                                           lambda k=k: self.accepter_contrat(k), 12))
+            y += 40 if etroit else 30
+
     def _outils_selection(self, surf, l, h):
         """Boutons ✕ ▲ ▼ juste à gauche de la pièce sélectionnée (retirer, monter, descendre)."""
         rect = next((r for r, i in self.zones_pile if i == self.selection), None)
@@ -617,6 +656,13 @@ class SceneHangar:
 
     def _vider(self):
         self.cles, self.selection = [], None
+
+    def accepter_contrat(self, k):
+        """Prend l'offre k comme contrat actif (une seule mission d'appoint à la fois)."""
+        mod_contrats.accepter(self.u, k)
+
+    def abandonner_contrat(self):
+        mod_contrats.abandonner(self.u)
 
     def recruter(self):
         if mod_equipage.recruter(self.u):
