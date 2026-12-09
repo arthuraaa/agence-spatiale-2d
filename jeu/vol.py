@@ -549,6 +549,8 @@ class SceneVol:
             gauche = touches[pygame.K_LEFT] or touches[pygame.K_q]
             droite = touches[pygame.K_RIGHT] or touches[pygame.K_d]
             cmd.rotation = int(bool(gauche)) - int(bool(droite))
+            if a.mode == "pose" and a.roues():        # posé avec roues : les flèches conduisent
+                cmd.roulage = int(bool(droite)) - int(bool(gauche))
             if cmd.rotation and u.pilote is not None:
                 u.arreter_pilote()
             if touches[pygame.K_UP] or touches[pygame.K_z]:
@@ -564,6 +566,8 @@ class SceneVol:
                 for c in self.commandes_tenues():
                     if c[0] == "rot":
                         cmd.rotation += c[1]
+                    elif c[0] == "roule":                 # conduite au sol (boutons ◀ ▶)
+                        cmd.roulage += c[1]
                     elif c[0] == "rcs" and a.rcs:
                         cmd.avant += c[1]
                         cmd.cote += c[2]
@@ -767,6 +771,11 @@ class SceneVol:
         self.panneau = None
         self.u.dire(t("Te voilà en orbite"), CYAN, 3)
 
+    def _triche_rover(self):
+        if triche.poser_rover(self.u):
+            self.panneau = None
+            self.u.dire(t("Rover posé à côté du vaisseau"), CYAN, 3)
+
     def _triche_fonds(self):
         self.u.fonds += triche.FONDS
         self.u.dire(t("+{montant} de fonds", montant=fmt_nombre(triche.FONDS)), CYAN, 3)
@@ -791,6 +800,8 @@ class SceneVol:
                    (t("Indestructible : {etat}", etat=oui(u.triche.get("indestructible"))),
                     lambda: self.basculer_triche("indestructible"), True),
                    (t("Mettre en orbite"), self._triche_orbite, a is not None),
+                   (t("Poser un rover"), self._triche_rover,
+                    a is not None and a.mode == "pose"),
                    (t("+{montant} de fonds", montant=fmt_nombre(triche.FONDS)), self._triche_fonds, carriere),
                    (t("Tout débloquer"), self._triche_pieces, carriere and not u.triche.get("pieces"))]
         tactile = self.tactile

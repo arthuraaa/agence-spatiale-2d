@@ -66,6 +66,12 @@ COULEURS_TRAJECTOIRE = [CYAN, ORANGE, VERT, MAGENTA]
 BLEU_PLAN = (150, 160, 255)                       # trajectoire prévue après la manœuvre
 COULEURS_PLAN = [BLEU_PLAN, (120, 185, 245), (140, 215, 200), (190, 155, 255)]
 
+# --- Conduite au sol (rover) -------------------------------------------------
+ROULER_ACC = 2.5                  # accélération du rover (m/s²)
+ROULER_VMAX = 6.0                 # vitesse de croisière (m/s : promenade, pas la course)
+ROULER_FREIN = 3.0                # frein de roulement : m/s² perdus sans commande
+ROULER_KM = 1000.0                # distance (m) pour le drapeau « roulage:<Corps> »
+
 # --- Nœuds de manœuvre ------------------------------------------------------
 NOEUD_RAYON_POIGNEE = 36          # distance des poignées au centre du nœud (px)
 NOEUD_CLIC = 12                   # tolérance de clic sur une poignée ou la trajectoire (px)

@@ -319,6 +319,12 @@ def formes_piece(p, l, h):
                 ((58, 60, 68), [(-l * .22, h * .45), (l * .22, h * .45), (l * .1, 0), (-l * .1, 0)]),
                 ((200, 200, 205), _rect(-l * .07, 0, l * .07, h * .5)),   # tube de forage
                 ((230, 200, 60), _rect(-l * .3, h * .55, l * .3, h * .65))]  # voyant d'activité
+    if f == "rover":
+        return [(c, _rect(-d, h * .42, d, h * .85)),                          # châssis
+                ((90, 130, 200), _rect(-d * .45, h * .85, d * .45, h)),       # cabine
+                ((150, 154, 166), _rect(-d * .8, h * .5, d * .8, h * .62)),   # panneau solaire
+                ((58, 60, 68), _rect(-d * .95, 0, -d * .3, h * .42)),         # roue arrière
+                ((58, 60, 68), _rect(d * .3, 0, d * .95, h * .42))]           # roue avant
     if f == "panneaux":
         out = [(c, _rect(-d, 0, d, h)), ((150, 154, 166), _rect(-d - 6.4, h * .46, d + 6.4, h * .54))]
         for s in (-1, 1):

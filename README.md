@@ -83,6 +83,7 @@ est dans **`PUBLICATION.md`**.
 |---|---|
 | gaz | poser le doigt sur la manette de gauche et glisser (en bas = coupé) |
 | tourner | maintenir ⟲ ou ⟳ (en bas à droite) |
+| rouler | posé avec un rover : maintenir ◀ ou ▶ (à la place de ⟲ ⟳) |
 | étage, parachute | boutons de la colonne de droite (« … » déplie récupérer, désamarrer, carburant, drapeau) |
 | SAS | boutons du bas (STAB, PRO, RÉTRO, puis « … » déplie RAD+, RAD−, CIBLE, ANTI, MAN) |
 | RCS | bouton RCS, puis glisser le doigt sur la manette ronde : la poussée suit le doigt |
@@ -165,8 +166,8 @@ Le menu **Options** réunit le son, les aides au pilotage et la triche. Depuis l
 principal, on y choisit aussi si la triche est autorisée en vol. En vol (☰ ou Échap, puis
 Options ; raccourci : **appui long sur l'horloge**, ou `F12` sur PC), la colonne TRICHE propose :
 revenir 30 s en arrière (le jeu photographie la partie toutes les 5 s), faire le plein,
-carburant infini, vaisseau indestructible, mise en orbite immédiate et, en carrière,
-+50 000 de fonds ou toutes les pièces débloquées. Les options restent dans la sauvegarde.
+carburant infini, vaisseau indestructible, mise en orbite immédiate, poser un rover
+(en étant posé au sol) et, en carrière, +50 000 de fonds ou toutes les pièces débloquées. Les options restent dans la sauvegarde.
 Le menu Options contient aussi un écran **À propos** (version, licences pygame et DejaVu,
 confidentialité).
 
@@ -219,12 +220,20 @@ confidentialité).
   dans tes réservoirs, avec un peu de monergol en prime. Ça suit le temps accéléré : une
   base laissée en place remplit ses réservoirs pendant que tu fais autre chose. Deux
   missions s'y rattachent : *Raffinerie lunaire* et *Ravitaillement spatial*.
+- **Rover** (débloqué après l'Alunissage) : un astromobile qui roule sur le sol. Livré par
+  une fusée posée — empile par exemple *capsule, découpleur, rover* : `ESPACE` dépose le
+  rover à côté, sur ses roues, et tu le pilotes aussitôt — ou appelé depuis la triche
+  (*Poser un rover*). Il suit le relief, freine tout seul quand on lâche les commandes, et
+  ne décolle pas : c'est fait pour explorer. Le HUD affiche la vitesse au sol et la
+  distance roulée ; un kilomètre sur la Lune achève la mission *Traverse lunaire* et la
+  première conduite coche un jalon.
 
 ## Commandes (clavier AZERTY)
 
 | Pilotage | |
 |---|---|
 | `←` `→` ou `Q` `D` | tourner |
+| `←` `→` (posé avec un rover) | rouler : marche avant / arrière |
 | `↑` `↓` ou `Z` `S` | gaz + / − |
 | `W` / `X` | plein gaz / couper les gaz |
 | `ESPACE` | séparer l'étage |
@@ -446,8 +455,8 @@ jeu/tutoriel.py       les huit tutoriels : situations de départ, étapes, bulle
 jeu/scenarios.py      les 11 missions historiques (Spoutnik, Luna 2, Vostok, Gemini, Apollo 11
                       et 13, Salyut 1, Apollo-Soyouz, Voyager 2, Cassini, New Horizons)
 jeu/univers.py        la simulation : physique, rails, étages, amarrage, atterrissage,
-                      drapeaux plantés
-jeu/missions.py       les 26 missions et leurs conditions
+                      roulage, drapeaux plantés
+jeu/missions.py       les 29 missions et leurs conditions
 jeu/jalons.py         les jalons de la page Réussites
 jeu/album.py          l'album photo : captures des posés et amarrages (dossier album/)
 jeu/sauvegarde.py     sauvegarde JSON

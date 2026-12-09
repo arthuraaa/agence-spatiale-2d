@@ -15,6 +15,8 @@ import zlib
 from math import atan2, cos, sin, sqrt
 
 from .orbite import Orbite
+from .textes import t
+from .vaisseau import construire
 
 APPUI_LONG = 1.2          # s d'appui sur l'horloge pour ouvrir le menu
 PAS_PHOTO = 5.0           # s de jeu entre deux photos de la partie...
@@ -95,3 +97,17 @@ def mettre_en_orbite(u, v):
     u._predire(v)                                     # trajectoire prête (sinon : plus d'événements SOI/impact)
     v.cache_etat = (None, None)
     u.accel = 0
+
+
+def poser_rover(u):
+    """Un rover tout fait, posé à côté du vaisseau actif (triche : essai sans fusée)."""
+    v = u.actif
+    if v is None or v.mode != "pose" or v.detruit:
+        return None
+    r = construire(u.nom_unique(t("Rover")), ["rover"], v.corps)
+    r.mode = "pose"
+    r.longitude = v.longitude + (v.geometrie().largeur_max / 2.0 + 1.0) \
+        / (v.corps.R + v.corps.relief(v.longitude))
+    u.vaisseaux.append(r)
+    u.controler(r)
+    return r

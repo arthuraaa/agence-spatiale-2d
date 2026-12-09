@@ -17,7 +17,8 @@ from .constantes import (ACCELERATIONS, ACCEL_MAX_PHYSIQUE, PAS_PHYSIQUE, MIROIR
                          AMARRAGE_DISTANCE, AMARRAGE_VITESSE, AMARRAGE_COS, PORTEE_PHYSIQUE,
                          FONDS_DEPART, TAUX_RECUPERATION, LONGITUDE_PAS_DE_TIR, NOM_STATION,
                          PLAFOND_DRAPEAUX,
-                         G0, BLANC, VERT, ROUGE, JAUNE, CYAN, ORANGE)
+                         G0, BLANC, VERT, ROUGE, JAUNE, CYAN, ORANGE,
+                         ROULER_ACC, ROULER_VMAX, ROULER_FREIN, ROULER_KM)
 from .orbite import Orbite, angle_pi
 from .corps import creer_systeme_solaire, Corps
 from .vaisseau import Vaisseau, construire, inverser
@@ -45,6 +46,7 @@ class Commandes:
         self.rotation = 0     # +1 = tourner vers la gauche de l'écran, -1 = vers la droite
         self.avant = 0        # RCS : +1 avant, -1 arrière
         self.cote = 0         # RCS : +1 vers la droite, -1 vers la gauche
+        self.roulage = 0      # rover posé : +1 roule vers l'est, -1 vers l'ouest
 
 
 class Univers:
@@ -630,6 +632,9 @@ class Univers:
                     self._rotation_sur_rails(v, dt, v is self.actif)
         self._gerer_modes()
         self._verifier_amarrage()
+        a = self.actif                             # conduite au sol : le rover posé actif
+        if a is not None and a.mode == "pose" and not a.detruit and a.roues():
+            self._rouler(a, dt)
         for v in self.vaisseaux:                  # extraction au sol : vaisseaux posés
             if v.mode == "pose" and not v.detruit:
                 v.forer(dt)
@@ -637,6 +642,35 @@ class Univers:
         if self.triche.get("carburant") and self.actif is not None:
             from .triche import faire_le_plein        # triche : réservoirs toujours pleins
             faire_le_plein(self.actif)
+
+    def _rouler(self, v, dt):
+        """Conduite au sol du rover posé (vaisseau actif) pendant dt secondes de jeu.
+        Le rover glisse le long de la surface (on fait varier sa longitude), suit le
+        relief ; la gravité tangentielle le tire dans les pentes, et sans commande un
+        frein de roulement l'arrête. Pose le drapeau du kilomètre roulé par corps."""
+        c = v.corps
+        eps = 0.5 / c.R                            # 50 cm de sol de part et d'autre
+        pente = (c.relief(v.longitude + eps) - c.relief(v.longitude - eps)) / (2.0 * eps * c.R)
+        g = c.mu / (c.R + c.relief(v.longitude)) ** 2
+        v.vitesse_sol -= g * pente * dt
+        if self.commandes.roulage:
+            v.vitesse_sol += self.commandes.roulage * ROULER_ACC * dt
+        elif v.vitesse_sol:                        # personne aux commandes : ça freine tout seul
+            d = ROULER_FREIN * dt
+            if abs(v.vitesse_sol) <= d:
+                v.vitesse_sol = 0.0
+            else:
+                v.vitesse_sol -= d if v.vitesse_sol > 0.0 else -d
+        v.vitesse_sol = max(-ROULER_VMAX, min(ROULER_VMAX, v.vitesse_sol))
+        if v.vitesse_sol:
+            r = c.R + c.relief(v.longitude)
+            v.longitude += v.vitesse_sol * dt / r
+            m = v.roulages.get(c.nom, 0.0) + abs(v.vitesse_sol) * dt
+            v.roulages[c.nom] = m
+            if m >= ROULER_KM and "roulage:" + c.nom not in v.drapeaux:
+                v.drapeaux.add("roulage:" + c.nom)   # mission « Traverse lunaire »
+        if abs(v.vitesse_sol) > 0.2 and not reglages.STATS.get("roulage", 0):
+            self.stat("roulage")                     # jalon « Première conduite »
 
     def _limiter_acceleration(self):
         maxi = len(ACCELERATIONS) - 1
@@ -1120,6 +1154,10 @@ class Univers:
                 vs.mode = "physique"
                 vs.orbite = Orbite(e[0], e[1], e[2], e[3], v.corps.mu, self.t)
             vs.normaliser()
+        if mode_avant == "pose":
+            # posé : le morceau détaché se retrouve à côté, pas superposé au reste
+            r_sol = v.corps.R + v.corps.relief(v.longitude)
+            nouveau.longitude += (nouveau.geometrie().largeur_max / 2.0 + 1.0) / r_sol
         if v.racine is not None and v.racine.proprietaire:
             v.nom = v.racine.proprietaire
         if nouveau.racine is None:

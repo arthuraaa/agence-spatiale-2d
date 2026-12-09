@@ -26,6 +26,7 @@ def vaisseau_vers_dict(u, v):
         "nom": v.nom, "corps": v.corps.nom, "mode": v.mode, "etat": list(u.etat(v)),
         "angle": v.angle, "omega": v.omega, "longitude": v.longitude, "gaz": v.gaz,
         "sas": v.sas, "rcs": v.rcs, "ref": v.ref_vitesse, "drapeaux": sorted(v.drapeaux),
+        "vitesse_sol": v.vitesse_sol, "roulages": dict(v.roulages),
         "noeud": v.noeud.vers_dict() if v.noeud is not None else None,
         "pieces": [p.vers_dict() for p in v.pieces],
         "racine": next((i for i, p in enumerate(v.pieces) if p is v.racine), -1),
@@ -72,6 +73,8 @@ def dict_vers_univers(d):
         v.sas, v.rcs = dv.get("sas", "stab"), dv.get("rcs", False)
         v.ref_vitesse = dv.get("ref", "orbite")
         v.drapeaux = set(dv.get("drapeaux", []))
+        v.vitesse_sol = dv.get("vitesse_sol", 0.0)
+        v.roulages = dict(dv.get("roulages", {}))
         if dv.get("noeud"):
             v.noeud = Manoeuvre.depuis_dict(dv["noeud"])
         if dv["mode"] == "pose":

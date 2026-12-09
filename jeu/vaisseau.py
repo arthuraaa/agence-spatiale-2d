@@ -266,6 +266,8 @@ class Vaisseau:
         self.plan = []                  # trajectoire prévue après la manœuvre
         self.racine = self.premiere_commande()   # pièce depuis laquelle on pilote
         self.drapeaux = set()           # historique : "orbite:Terre", "pose:Lune"...
+        self.vitesse_sol = 0.0          # vitesse de roulage (m/s le long du sol) si posé
+        self.roulages = {}              # distance roulée par corps : {"Lune": 1452.0}
         self.detruit = False
         self.separe_de = None           # id du vaisseau dont on vient de se désamarrer
         self.cache_etat = (None, None)  # (t, état) pour ne pas recalculer dans la même image
@@ -356,6 +358,11 @@ class Vaisseau:
             for p, v in monos:
                 p.mono += 0.1 * q * v / mono_libre
         self.drapeaux.add("extraction:" + self.corps.nom)
+
+    # ------------------------------------------------------------ roulage (conduite au sol)
+    def roues(self):
+        """True si une pièce du vaisseau a des roues de rover (la conduite au sol)."""
+        return any(p.m.forme == "rover" for p in self.pieces)
 
     # ------------------------------------------------------------ géométrie
     def geometrie(self):

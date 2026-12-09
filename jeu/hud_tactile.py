@@ -118,8 +118,12 @@ class HudTactile(Hud):
         # ---- colonne de droite, de bas en haut
         x0 = l - MX - L_COLONNE
         y = h - M - 84
-        maintenus.append((pygame.Rect(x0, y, 92, 84), ("rot", 1), "⟲"))
-        maintenus.append((pygame.Rect(x0 + 98, y, 92, 84), ("rot", -1), "⟳"))
+        if a.mode == "pose" and a.roues():            # posé avec roues : conduite au lieu de rotation
+            maintenus.append((pygame.Rect(x0, y, 92, 84), ("roule", -1), "◀"))
+            maintenus.append((pygame.Rect(x0 + 98, y, 92, 84), ("roule", 1), "▶"))
+        else:
+            maintenus.append((pygame.Rect(x0, y, 92, 84), ("rot", 1), "⟲"))
+            maintenus.append((pygame.Rect(x0 + 98, y, 92, 84), ("rot", -1), "⟳"))
         y -= 8 + 56
         if indice_decoupleur_bas(a.pieces):          # la place reste réservée : rien ne bouge
             b.append(Bouton((x0, y, L_COLONNE, 56), t("ÉTAGE"), u.separer_etage, 20))
@@ -300,6 +304,9 @@ class HudTactile(Hud):
         if a.foreuse()[0] > 0.0:                      # posé au sol : la foreuse remplace les apo/péri « — »
             lignes[-2:] = [(t("Foreuse"), "+%s kg/s" % fmt_nombre(a.foreuse()[0], 1)),
                            (t("Reste à forer"), "%s kg" % fmt_nombre(a.foreuse()[1]))]
+        elif a.roues() and a.mode == "pose":          # le rover roule : vitesse et distance au sol
+            lignes[-2:] = [(t("Vitesse au sol"), "%s m/s" % fmt_nombre(abs(a.vitesse_sol), 1)),
+                           (t("Distance roulée"), fmt_distance(a.roulages.get(a.corps.nom, 0.0)))]
         panneau(surf, (MX, M, L_PANNEAU, H_INFOS))
         texte(surf, a.nom, (MX + 10, M + 6), 17, BLANC, gras=True)
         texte(surf, "%s · %s" % (t(c.nom), u.situation(a)), (MX + 10, M + 29), 13, CYAN)

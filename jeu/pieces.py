@@ -104,6 +104,9 @@ _LISTE = [
     ModelePiece("foreuse", "Foreuse", "Station", "foreuse", 250, 1.5, 1.0, 4000,
                 debloque_par="lune_sol", couleur=(120, 124, 136),
                 description="Extrait du carburant du sol d'un corps exploitable, à l'arrêt."),
+    ModelePiece("rover", "Rover", "Station", "rover", 250, 2.2, 0.9, 4000,
+                commande=True, debloque_par="lune_sol", couleur=(150, 154, 166),
+                description="Astromobile : séparé d'une fusée posée, il roule sur le sol."),
 ]
 
 CATALOGUE = {m.cle: m for m in _LISTE}      # dict ordonné : sert aussi à l'affichage

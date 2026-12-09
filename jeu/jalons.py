@@ -54,6 +54,7 @@ JALONS = [
     Jalon("extraction", "jalon_forage_t",
           lambda u, v: any(d.startswith("extraction:")
                            for s in u.vaisseaux for d in s.drapeaux)),
+    Jalon("roulage", "jalon_roulage_t", lambda u, v: reglages.STATS.get("roulage", 0) >= 1),
     Jalon("photo", "jalon_photo_t", lambda u, v: len(album.lister()) >= 1),
     Jalon("io", "jalon_io_t", _drapeau("pose:Io")),
     Jalon("europe", "jalon_europe_t", _drapeau("pose:Europe")),
