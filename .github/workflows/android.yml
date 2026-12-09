@@ -72,27 +72,30 @@ jobs:
           rm -rf ~/.buildozer/android/platform/build-*/build/other_builds/pygame* \
                  ~/.buildozer/android/platform/build-*/dists
 
-      # buildozer télécharge lui-même le vieux bundle commandlinetools 6514223, dont
-      # le sdkmanager liste build-tools;38.0.0-rc1 mais pas la 38.0.0 stable : il
-      # demande alors « build-tools;38.0.0rc1 » (normalisation packaging sans tiret),
-      # qui n'existe pas, et l'aidl manque. On pré-installe ici un SDK complet avec
-      # les cmdline-tools récents (qui voient la 38.0.0) et un wrapper tools/bin/
-      # sdkmanager : buildozer réutilise notre SDK et n'installe plus rien.
+      # buildozer 1.6 installe la build-tools « la plus haute » du catalogue : fin
+      # 2026, c'est 38.0.0-rc1, demandée sous le nom déformé « 38.0.0rc1 »
+      # (normalisation packaging sans tiret) — un paquet qui n'existe pas, et l'aidl
+      # manque. Le 38.0.0 stable n'existe pas non plus (seulement la rc1). On
+      # pré-installe donc ici un SDK complet avec les cmdline-tools récents, la
+      # dernière build-tools STABLE (37.0.0) et un wrapper tools/bin/sdkmanager ;
+      # android.skip_update=True (buildozer.spec) fait que buildozer n'installe
+      # plus rien lui-même : il réutilise notre SDK tel quel.
       - name: Installer les build-tools stables
         run: |
           SDK="$HOME/.buildozer/android/platform/android-sdk"
-          if [ ! -d "$SDK/build-tools/38.0.0" ]; then
+          if [ ! -d "$SDK/build-tools/37.0.0" ]; then
             mkdir -p "$SDK/cmdline-tools" "$SDK/tools/bin"
             curl -sSL -o /tmp/clt.zip \
               https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
             unzip -q /tmp/clt.zip -d /tmp/clt
+            rm -rf "$SDK/cmdline-tools/latest"
             mv /tmp/clt/cmdline-tools "$SDK/cmdline-tools/latest"
             printf '#!/bin/bash\nexec "%s/cmdline-tools/latest/bin/sdkmanager" "$@"\n' "$SDK" \
               > "$SDK/tools/bin/sdkmanager"
             chmod +x "$SDK/tools/bin/sdkmanager"
             yes | "$SDK/tools/bin/sdkmanager" --sdk_root="$SDK" --licenses > /dev/null
             yes | "$SDK/tools/bin/sdkmanager" --sdk_root="$SDK" \
-              "platform-tools" "platforms;android-36" "build-tools;38.0.0"
+              "platform-tools" "platforms;android-36" "build-tools;37.0.0"
           fi
 
       - name: Construire l'APK de test

@@ -40,6 +40,10 @@ android.ndk_api = 24
 android.ndk = 28c
 android.archs = arm64-v8a, armeabi-v7a
 android.accept_sdk_license = True
+# buildozer demande sinon la build-tools « la plus haute » du catalogue
+# (38.0.0-rc1, sous un nom déformé qui n'existe pas) : le SDK est donc
+# pré-installé en entier par le workflow GitHub Actions (build-tools 37.0.0).
+android.skip_update = True
 # versionCode : doit augmenter à chaque envoi. Géré avec jeu/version.py par outils/nouvelle_version.py
 android.numeric_version = 26
 android.release_artifact = aab
