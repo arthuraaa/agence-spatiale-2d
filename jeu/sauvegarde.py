@@ -34,6 +34,7 @@ def vaisseau_vers_dict(u, v):
         # séparation récente : l'index de l'autre vaisseau (le lien anti-recollage est refait au chargement)
         "separe_de": next((i for i, w in enumerate(u.vaisseaux) if w.id == v.separe_de), None),
         "equipage": list(v.equipage),
+        "base": v.base,
     }
 
 
@@ -95,6 +96,7 @@ def dict_vers_univers(d):
         v.ref_vitesse = dv.get("ref", "orbite")
         v.drapeaux = set(dv.get("drapeaux", []))
         v.equipage = list(dv.get("equipage", []))
+        v.base = dv.get("base", False)          # vieilles sauvegardes : aucun vaisseau n'était une base
         v.vitesse_sol = dv.get("vitesse_sol", 0.0)
         v.roulages = dict(dv.get("roulages", {}))
         if dv.get("noeud"):

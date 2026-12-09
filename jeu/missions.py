@@ -77,6 +77,12 @@ def _relais(u, v):
     return any(mod_relais.est_relais(s) for s in u.vaisseaux)
 
 
+def _trois_foyers(u, v):
+    """Des bases déclarées sur trois corps différents, hors de la Terre."""
+    return len({s.corps.nom for s in u.vaisseaux
+                if s.base and s.corps.nom != "Terre"}) >= 3
+
+
 def _grand_tour(u, v):
     return v is not None and all("soi:" + n in v.drapeaux
                                  for n in ("Jupiter", "Saturne", "Uranus", "Neptune"))
@@ -139,6 +145,8 @@ MISSIONS = [
     Mission("jupiter_soi", "La géante", "Atteindre Jupiter.", 80_000, _drapeau("soi:Jupiter")),
     Mission("relais", "Relais lointain", "Mettre une sonde radio en orbite de Jupiter.", 90_000,
             _relais),
+    Mission("colonies", "Trois foyers", "Devenir une base sur trois corps différents hors de la Terre.",
+            120_000, _trois_foyers),
     Mission("titan_sol", "Titan", "Se poser sur Titan (pense au parachute !).", 150_000,
             _drapeau("pose:Titan")),
     Mission("grand_tour", "Grand Tour", "Visiter Jupiter, Saturne, Uranus et Neptune avec un seul vaisseau.",

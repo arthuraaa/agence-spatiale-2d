@@ -75,6 +75,8 @@ JALONS = [
           lambda u, v: reglages.STATS.get("sauvetages", 0) >= 1),
     Jalon("relais", "jalon_relais_t",
           lambda u, v: any(mod_relais.est_relais(s) for s in u.vaisseaux)),
+    Jalon("premiere_base", "jalon_base_t",
+          lambda u, v: any(s.base and s.corps.nom != "Terre" for s in u.vaisseaux)),
 ]
 
 

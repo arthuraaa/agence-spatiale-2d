@@ -67,7 +67,8 @@ jeu/pilote.py           aides au pilotage : orbite, manœuvres, transferts, reto
 jeu/equipage.py         réserve d'astronautes, embarquement, sauvetage en orbite, recrutement
 jeu/contrats.py         contrats procéduraux : offres au hangar, primes d'appoint
 jeu/relais.py           communication : portées radio, liaison directe ou par relais
-jeu/missions.py         les 32 missions de la carrière
+jeu/bases.py            bases permanentes : déclarer un vaisseau posé comme base
+jeu/missions.py         les 33 missions de la carrière
 jeu/tutoriel.py         moteur des tutoriels ET des scénarios (bulle, étapes, crash → Réessayer)
 jeu/scenarios.py        missions historiques (Spoutnik, Vostok, Apollo 11, Apollo 13)
 jeu/triche.py           photos de la partie (retour 30 s), plein, mise en orbite
@@ -156,6 +157,8 @@ compilé d'un APK « donneur » (ancien, non aligné sur 16 Ko) et `verifier_paq
   doigt), mis en forme par `tutoriel.formater`.
 - Missions : suivre les **pièces de commande** (leur `proprietaire`), pas les noms des
   vaisseaux, qui changent à chaque amarrage et séparation.
+- Page Réussites (menu.py) pleine : chaque nouveau jalon doit tenir en 3 colonnes dans
+  540 px (rangées de 26 px, titre ≤ 212 px de large en 4:3) — `test_reussites` surveille.
 - Tout nouvel état de la partie doit passer par `sauvegarde.univers_vers_dict` : sinon le
   « retour 30 s » de la triche (qui s'en sert) le perd.
 - Sons : les canaux 0 à 9 sont réservés (boucles, puis musique : `sons.CANAUX_MUSIQUE`).

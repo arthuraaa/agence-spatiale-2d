@@ -199,7 +199,7 @@ class Hud:
         x, y, vx, vy = u.etat(a)
         r = hypot(x, y)
         panneau(surf, (10, 10, 270, 188))
-        texte(surf, a.nom, (20, 16), 17, BLANC, gras=True)
+        texte(surf, a.nom + (" · " + t("Base") if a.base else ""), (20, 16), 17, BLANC, gras=True)
         texte(surf, "%s · %s" % (t(c.nom), u.situation(a)) + mod_relais.suffixe(u, a), (20, 38), 13, CYAN)
         rvx, rvy = u.vitesse_reference(a)
         w = c.vitesse_rotation

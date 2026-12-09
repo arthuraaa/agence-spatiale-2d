@@ -409,6 +409,11 @@ TOUT = {
     "Grande antenne": {"fr": "Grande antenne", "en": "Large dish"},
     "Relais": {"fr": "Relais", "en": "Relay"},
     "Signal perdu": {"fr": "Signal perdu", "en": "Signal lost"},
+    "Base": {"fr": "Base", "en": "Base"},
+    "fondre_base": {"fr": "Fondre en base", "en": "Turn into a base"},
+    "base_creee": {
+        "fr": "{nom} est devenue une base sur {corps}.",
+        "en": "{nom} is now a base on {corps}."},
     "Perte de signal : aucun relais": {"fr": "Perte de signal : aucun relais (antenne ?)",
                                        "en": "Signal lost: no relay (antenna?)"},
     "Vitesse au sol": {"fr": "Vitesse au sol", "en": "Ground speed"},
@@ -741,6 +746,10 @@ TOUT = {
     "Mettre une sonde radio en orbite de Jupiter.": {
         "fr": "Mettre une sonde radio en orbite de Jupiter.",
         "en": "Put a radio probe in orbit around Jupiter."},
+    "Trois foyers": {"fr": "Trois foyers", "en": "Three homesteads"},
+    "Devenir une base sur trois corps différents hors de la Terre.": {
+        "fr": "Devenir une base sur trois corps différents hors de la Terre.",
+        "en": "Set up bases on three different worlds off Earth."},
     "Atteindre Jupiter.": {"fr": "Atteindre Jupiter.", "en": "Reach Jupiter."},
     "Titan": {"fr": "Titan", "en": "Titan"},
     "Se poser sur Titan (pense au parachute !).": {"fr": "Se poser sur Titan (pense au parachute !).", "en": "Land on Titan (remember the parachute!)"},
@@ -1024,6 +1033,7 @@ TOUT = {
     "jalon_lune_habitee_t": {"fr": "Au pas de course lunaire", "en": "One small step"},
     "jalon_sauvetage_t": {"fr": "Secouriste de l'espace", "en": "Space rescuer"},
     "jalon_relais_t": {"fr": "Premier relais en orbite", "en": "First relay in orbit"},
+    "jalon_base_t": {"fr": "Première base établie", "en": "First base established"},
 
     # ---- Équipage et sauvetage ----
     "Équipage": {"fr": "Équipage", "en": "Crew"},
@@ -1073,6 +1083,7 @@ TOUT = {
     "stats_crashs": {"fr": "Vaisseaux perdus : {n}", "en": "Rockets lost: {n}"},
     "stats_amarrages": {"fr": "Amarrages : {n}", "en": "Dockings: {n}"},
     "stats_poses": {"fr": "Atterrissages : {n}", "en": "Landings: {n}"},
+    "stats_bases": {"fr": "Bases : {n}", "en": "Bases: {n}"},
 
     # ---- Partage de fusées (hangar, menu Modèles) ----
     "copier_code": {"fr": "Copier le code", "en": "Copy code"},

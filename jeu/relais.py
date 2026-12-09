@@ -2,8 +2,9 @@
 """
 Relais de communication : les sondes (vaisseaux sans capsule) ont besoin d'une liaison
 radio vers la Terre pour être pilotées à distance. La radio intégrée aux sondes/rovers
-couvre la Terre, la Lune, Vénus et Mars ; au-delà, il faut une antenne montée, ou un
-relais en orbite (tout vaisseau porteur d'antenne en orbite stable).
+couvre la Terre, la Lune, Vénus et Mars ; au-delà, il faut une antenne montée, un
+relais en orbite (tout vaisseau porteur d'antenne en orbite stable) ou une base
+porteuse d'antenne, déclarée « Fondre en base » (voir bases.py).
 
 Tout est recalculé à la demande : rien à sauvegarder. La liaison d'un vaisseau est
 "direct" (à portée de la Terre), "relais" (via un satellite porteur d'antenne en orbite)
@@ -35,11 +36,14 @@ def etat(u, v):
     xt, yt = u.position_absolue(u.par_nom["Terre"])
     if hypot(x - xt, y - yt) <= p:
         return "direct"
-    for r in u.vaisseaux:                     # sinon, un relais porteur d'antenne en orbite ?
+    for r in u.vaisseaux:                     # sinon, un relais porteur d'antenne ?
         if r is v or r.detruit or portee(r) <= p:
             continue                          # une portée inférieure ou égale n'apporte rien
-        if not (r.mode == "rails" and r.orbite.elliptique and r.orbite.ra < r.corps.soi):
-            continue                          # en orbite stable uniquement
+        au_sol = r.mode == "pose" and r.base and r.corps is not None \
+            and r.corps.nom != "Terre"        # une base déclarée relaie depuis le sol
+        if not (au_sol or (r.mode == "rails" and r.orbite.elliptique
+                           and r.orbite.ra < r.corps.soi)):
+            continue                          # en orbite stable ou base déclarée uniquement
         rx, ry = u.position_absolue(r)
         if hypot(x - rx, y - ry) <= min(p, portee(r)) \
                 and hypot(rx - xt, ry - yt) <= portee(r):

@@ -146,12 +146,12 @@ class SceneMenu:
         # la ligne des compteurs, sous le titre
         pieces = [t("stats_" + cle, n=reglages.STATS.get(cle, 0))
                   for cle in ("lancements", "etages", "crashs", "amarrages", "poses",
-                              "sauvetages", "contrats")
+                              "bases", "sauvetages", "contrats")
                   if reglages.STATS.get(cle, 0) > 0]
         texte(surf, " · ".join(pieces) if pieces else t("stats_aucune"),
               (l // 2, y0), 13, CYAN, ancre="hc")
-        # les jalons, sur deux colonnes, cochés quand ils sont obtenus
-        y0 += 24
+        # les jalons, sur trois colonnes, cochés quand ils sont obtenus
+        y0 += 22
         cols = 3 if l >= 640 else 1               # 3 colonnes : les jalons tiennent dans 540 px
         lignes = (len(jalons.JALONS) + cols - 1) // cols
         lb = min(340, (l - 60) // cols - 8)
@@ -160,8 +160,8 @@ class SceneMenu:
             c, r = i // lignes, i % lignes
             fait = j.ident in reglages.JALONS_FAITS
             texte(surf, ("✓ " if fait else "○ ") + t(j.titre),
-                  (x0 + c * (lb + 12), y0 + r * 30), 14, VERT if fait else GRIS, gras=fait)
-        b = Bouton((l // 2 - 90, y0 + lignes * 30 + 6, 180, 40), t("retour"),
+                  (x0 + c * (lb + 12), y0 + r * 26), 14, VERT if fait else GRIS, gras=fait)
+        b = Bouton((l // 2 - 90, y0 + lignes * 26 + 6, 180, 40), t("retour"),
                    lambda: setattr(self, "vue", "principal"), 16)
         b.dessiner(surf, souris)
         self.boutons = [b]

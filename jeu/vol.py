@@ -10,7 +10,7 @@ from .rendu import Camera, dessiner_monde, objet_sous_souris, chaleur_rentree
 from .hud import Hud
 from .hud_tactile import HudTactile, LIBELLES_CAM, LIBELLES_REF
 from .tactile import Doigts
-from . import plateforme, reglages, sons, triche, album
+from . import plateforme, reglages, sons, triche, album, bases
 from .corps import Corps
 from .interface import fmt_masse, texte, texte_multiligne, panneau, Bouton, fmt_nombre
 from .missions import MISSIONS
@@ -881,6 +881,10 @@ class SceneVol:
         self.boutons.append(Bouton((x + larg // 2 - 70, y + haut - (54 if tactile else 42), 140, 44 if tactile else 32),
                                    t("Fermer"), lambda: self.ouvrir("carburant"), 16 if tactile else 14))
 
+    def _fondre_en_base(self):
+        if bases.declarer(self.u, self.u.actif):
+            self.ouvrir("pause")                  # referme le menu ; le message s'affiche en vol
+
     def _panneau_pause(self, surf, l, h):
         app, u = self.app, self.u
         if self.tactile:                          # pas de touches M / H / F9 sur un téléphone
@@ -891,6 +895,7 @@ class SceneVol:
                 (t("Sauvegarder"), self.sauvegarder, True),
                 (t("Transfert de carburant"), lambda: self.ouvrir("carburant"),
                  u.actif is not None and len(u.actif.sections_reservoirs()) >= 2),
+                (t("fondre_base"), self._fondre_en_base, bases.peut_declarer(u, u.actif)),
                 # la référence de vitesse et la caméra ont quitté le HUD : elles vivent ici
                 (t("Référence : {ref}", ref=t(LIBELLES_REF.get(u.actif.ref_vitesse, "Vit."))),
                  self.changer_reference, u.actif is not None),
@@ -907,6 +912,7 @@ class SceneVol:
             (t("Sauvegarder (F5)"), self.sauvegarder, True),
             (t("Transfert de carburant"), lambda: self.ouvrir("carburant"),
              u.actif is not None and len(u.actif.sections_reservoirs()) >= 2),
+            (t("fondre_base"), self._fondre_en_base, bases.peut_declarer(u, u.actif)),
             (t("Options"), lambda: self.ouvrir("options"), True),
             (t("Menu principal"), app.aller_menu, True),
             (t("Quitter le jeu"), app.quitter, True)], l, h)

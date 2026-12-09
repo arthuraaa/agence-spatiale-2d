@@ -267,6 +267,7 @@ class Vaisseau:
         self.racine = self.premiere_commande()   # pièce depuis laquelle on pilote
         self.drapeaux = set()           # historique : "orbite:Terre", "pose:Lune"...
         self.equipage = []              # noms des astronautes embarqués
+        self.base = False               # déclaré « Fondre en base » : installation permanente
         self.vitesse_sol = 0.0          # vitesse de roulage (m/s le long du sol) si posé
         self.roulages = {}              # distance roulée par corps : {"Lune": 1452.0}
         self.detruit = False
