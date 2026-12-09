@@ -72,16 +72,27 @@ jobs:
           rm -rf ~/.buildozer/android/platform/build-*/build/other_builds/pygame* \
                  ~/.buildozer/android/platform/build-*/dists
 
-      # buildozer installe la « dernière version » renvoyée par sdkmanager --list ;
-      # les vieux caches du SDK listent encore build-tools;38.0.0rc1, retirée depuis
-      # du catalogue Google : l'installation échouait et l'aidl manquait. On installe
-      # en dur la 38.0.0 stable : pour packaging, 38.0.0rc1 < 38.0.0, donc buildozer
-      # n'essaie plus de la retélécharger et trouve l'aidl tout seul.
+      # buildozer télécharge lui-même le vieux bundle commandlinetools 6514223, dont
+      # le sdkmanager liste build-tools;38.0.0-rc1 mais pas la 38.0.0 stable : il
+      # demande alors « build-tools;38.0.0rc1 » (normalisation packaging sans tiret),
+      # qui n'existe pas, et l'aidl manque. On pré-installe ici un SDK complet avec
+      # les cmdline-tools récents (qui voient la 38.0.0) et un wrapper tools/bin/
+      # sdkmanager : buildozer réutilise notre SDK et n'installe plus rien.
       - name: Installer les build-tools stables
         run: |
           SDK="$HOME/.buildozer/android/platform/android-sdk"
-          if [ -f "$SDK/tools/bin/sdkmanager" ]; then
-            "$SDK/tools/bin/sdkmanager" --sdk_root="$SDK" "build-tools;38.0.0"
+          if [ ! -d "$SDK/build-tools/38.0.0" ]; then
+            mkdir -p "$SDK/cmdline-tools" "$SDK/tools/bin"
+            curl -sSL -o /tmp/clt.zip \
+              https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+            unzip -q /tmp/clt.zip -d /tmp/clt
+            mv /tmp/clt/cmdline-tools "$SDK/cmdline-tools/latest"
+            printf '#!/bin/bash\nexec "%s/cmdline-tools/latest/bin/sdkmanager" "$@"\n' "$SDK" \
+              > "$SDK/tools/bin/sdkmanager"
+            chmod +x "$SDK/tools/bin/sdkmanager"
+            yes | "$SDK/tools/bin/sdkmanager" --sdk_root="$SDK" --licenses > /dev/null
+            yes | "$SDK/tools/bin/sdkmanager" --sdk_root="$SDK" \
+              "platform-tools" "platforms;android-36" "build-tools;38.0.0"
           fi
 
       - name: Construire l'APK de test
