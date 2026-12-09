@@ -31,6 +31,7 @@ from . import missions as mod_missions
 from . import jalons
 from . import equipage as mod_equipage
 from . import contrats as mod_contrats
+from . import relais as mod_relais
 from .textes import t
 
 MODES_SAS = ["stab", "pro", "retro", "rad+", "rad-", "cible", "anti", "manoeuvre"]
@@ -637,6 +638,9 @@ class Univers:
         """Confie le vaisseau actif à un programme du pilote automatique."""
         if not reglages.AIDES or self.actif is None:
             return
+        if mod_relais.perdu(self, self.actif):    # une sonde coupée du centre de contrôle
+            self.dire(t("Perte de signal : aucun relais"), ORANGE, 3)
+            return
         self.pilote = programme
         self.commandes.avant = self.commandes.cote = 0   # pas d'ordre RCS résiduel (amarrage auto)
         self.dire(t("Pilote automatique : {nom}", nom=t(programme.nom)), CYAN, 4)
@@ -656,7 +660,12 @@ class Univers:
         dt_reel = min(dt_reel, 0.05)
         if self.pilote is not None:                 # le pilote agit comme un joueur, avant la physique
             a = self.actif
-            if a is None or a.detruit or not self.pilote.piloter(self, a):
+            if a is None or a.detruit:
+                self.arreter_pilote(fin=True)
+            elif mod_relais.perdu(self, a):         # la liaison est tombée : plus d'ordres du centre
+                self.arreter_pilote(fin=True)
+                self.dire(t("Perte de signal : aucun relais"), ORANGE, 3)
+            elif not self.pilote.piloter(self, a):
                 self.arreter_pilote(fin=True)
         self._limiter_acceleration()
         dt = dt_reel * ACCELERATIONS[self.accel]

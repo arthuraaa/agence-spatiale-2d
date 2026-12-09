@@ -51,6 +51,12 @@ _LISTE = [
     ModelePiece("sonde", "Sonde", "Commande", "sonde", 200, 1.2, 0.7, 350,
                 mono=25, couple=3_000, rcs=600, commande=True, debloque_par="orbite",
                 couleur=(200, 164, 70), description="Cœur de sonde / satellite (non habité)."),
+    ModelePiece("antenne", "Antenne", "Commande", "antenne", 40, 0.8, 1.2, 600,
+                debloque_par="orbite", couleur=(170, 176, 188),
+                description="Liaison radio longue portée pour les sondes (Jupiter, Saturne)."),
+    ModelePiece("parabole", "Grande antenne", "Commande", "parabole", 200, 2.4, 1.6, 3500,
+                debloque_par="relais", couleur=(170, 176, 188),
+                description="Couvre tout le système : sonde autonome ou relais de communication."),
     # --- Réservoirs -----------------------------------------------------------
     ModelePiece("reservoir_s", "Réservoir S", "Réservoirs", "reservoir", 110, 1.5, 1.5, 150,
                 carburant=1000),

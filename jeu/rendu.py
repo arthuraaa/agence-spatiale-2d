@@ -292,6 +292,16 @@ def formes_piece(p, l, h):
     if f == "sonde":
         return [(c, _rect(-d, 0, d, h)), ((60, 50, 30), _rect(-d, h * .35, d, h * .5)),
                 ((200, 200, 205), _rect(-0.03, h, 0.03, h + 0.5))]
+    if f == "antenne":
+        return [(c, _rect(-0.06, 0, 0.06, h)),                                 # le mât
+                ((150, 154, 166), _rect(-d * .7, h * .42, d * .7, h * .55)),   # les traverses
+                ((150, 154, 166), _rect(-d * .45, h * .6, d * .45, h * .72)),
+                ((230, 140, 50), _rect(-0.14, h, 0.14, h + 0.35))]             # la pointe lumineuse
+    if f == "parabole":
+        return [(c, _rect(-0.09, 0, 0.09, h * .5)),                            # le pied
+                ((150, 154, 166), _rect(-0.05, h * .5, 0.05, h * .78)),        # l'axe
+                ((225, 228, 235), [(-d, h * .5), (d, h * .5), (d * .5, h), (-d * .5, h)]),  # l'assiette
+                ((58, 60, 68), _rect(-0.045, h * .68, 0.045, h * .95))]        # la source au foyer
     if f == "coiffe":
         return [(c, [(-d, 0), (d, 0), (l * .3, h * .6), (l * .1, h * .93), (0, h), (-l * .1, h * .93),
                      (-l * .3, h * .6)]),

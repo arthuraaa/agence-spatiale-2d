@@ -405,6 +405,12 @@ TOUT = {
     "Panneaux solaires": {"fr": "Panneaux solaires", "en": "Solar panels"},
     "Foreuse": {"fr": "Foreuse", "en": "Drill"},
     "Rover": {"fr": "Rover", "en": "Rover"},
+    "Antenne": {"fr": "Antenne", "en": "Antenna"},
+    "Grande antenne": {"fr": "Grande antenne", "en": "Large dish"},
+    "Relais": {"fr": "Relais", "en": "Relay"},
+    "Signal perdu": {"fr": "Signal perdu", "en": "Signal lost"},
+    "Perte de signal : aucun relais": {"fr": "Perte de signal : aucun relais (antenne ?)",
+                                       "en": "Signal lost: no relay (antenna?)"},
     "Vitesse au sol": {"fr": "Vitesse au sol", "en": "Ground speed"},
     "Distance roulée": {"fr": "Distance roulée", "en": "Distance driven"},
     "Reste à forer": {"fr": "Reste à forer", "en": "Left to drill"},
@@ -731,6 +737,10 @@ TOUT = {
     "Étoile du berger": {"fr": "Étoile du berger", "en": "Evening star"},
     "Survoler Vénus.": {"fr": "Survoler Vénus.", "en": "Fly by Venus."},
     "La géante": {"fr": "La géante", "en": "The giant"},
+    "Relais lointain": {"fr": "Relais lointain", "en": "Distant relay"},
+    "Mettre une sonde radio en orbite de Jupiter.": {
+        "fr": "Mettre une sonde radio en orbite de Jupiter.",
+        "en": "Put a radio probe in orbit around Jupiter."},
     "Atteindre Jupiter.": {"fr": "Atteindre Jupiter.", "en": "Reach Jupiter."},
     "Titan": {"fr": "Titan", "en": "Titan"},
     "Se poser sur Titan (pense au parachute !).": {"fr": "Se poser sur Titan (pense au parachute !).", "en": "Land on Titan (remember the parachute!)"},
@@ -1013,6 +1023,7 @@ TOUT = {
     "jalon_orbite_habitee_t": {"fr": "Vol spatial habité", "en": "Manned spaceflight"},
     "jalon_lune_habitee_t": {"fr": "Au pas de course lunaire", "en": "One small step"},
     "jalon_sauvetage_t": {"fr": "Secouriste de l'espace", "en": "Space rescuer"},
+    "jalon_relais_t": {"fr": "Premier relais en orbite", "en": "First relay in orbit"},
 
     # ---- Équipage et sauvetage ----
     "Équipage": {"fr": "Équipage", "en": "Crew"},

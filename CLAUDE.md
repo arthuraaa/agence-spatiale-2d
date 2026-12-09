@@ -66,7 +66,8 @@ jeu/pilote.py           aides au pilotage : orbite, manœuvres, transferts, reto
                         amarrage, atterrissage automatiques ; panneaux d'aide
 jeu/equipage.py         réserve d'astronautes, embarquement, sauvetage en orbite, recrutement
 jeu/contrats.py         contrats procéduraux : offres au hangar, primes d'appoint
-jeu/missions.py         les 31 missions de la carrière
+jeu/relais.py           communication : portées radio, liaison directe ou par relais
+jeu/missions.py         les 32 missions de la carrière
 jeu/tutoriel.py         moteur des tutoriels ET des scénarios (bulle, étapes, crash → Réessayer)
 jeu/scenarios.py        missions historiques (Spoutnik, Vostok, Apollo 11, Apollo 13)
 jeu/triche.py           photos de la partie (retour 30 s), plein, mise en orbite

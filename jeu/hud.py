@@ -8,6 +8,7 @@ from . import manoeuvre as mod_manoeuvre
 from . import pilote as mod_pilote
 from . import equipage as mod_equipage
 from . import contrats as mod_contrats
+from . import relais as mod_relais
 from . import reglages
 from .corps import Corps
 from .orbite import INFINI
@@ -199,7 +200,7 @@ class Hud:
         r = hypot(x, y)
         panneau(surf, (10, 10, 270, 188))
         texte(surf, a.nom, (20, 16), 17, BLANC, gras=True)
-        texte(surf, "%s · %s" % (t(c.nom), u.situation(a)), (20, 38), 13, CYAN)
+        texte(surf, "%s · %s" % (t(c.nom), u.situation(a)) + mod_relais.suffixe(u, a), (20, 38), 13, CYAN)
         rvx, rvy = u.vitesse_reference(a)
         w = c.vitesse_rotation
         v_vert = ((vx + w * y) * x + (vy - w * x) * y) / r

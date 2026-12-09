@@ -19,6 +19,7 @@ from .constantes import (ACCELERATIONS, BLANC, GRIS, GRIS_FONCE, CYAN, ORANGE, V
                          BLEU_PLAN, BORD_PANNEAU)
 from .hud import Hud, infos_noeud, lignes_cible, lignes_amarrage
 from . import pilote as mod_pilote
+from . import relais as mod_relais
 from . import reglages
 from .interface import texte, panneau, Bouton, fmt_distance, fmt_vitesse, fmt_date, fmt_nombre
 from .missions import mission_suggeree
@@ -311,7 +312,7 @@ class HudTactile(Hud):
                            (t("Distance roulée"), fmt_distance(a.roulages.get(a.corps.nom, 0.0)))]
         panneau(surf, (MX, M, L_PANNEAU, H_INFOS))
         texte(surf, a.nom, (MX + 10, M + 6), 17, BLANC, gras=True)
-        texte(surf, "%s · %s" % (t(c.nom), u.situation(a)), (MX + 10, M + 29), 13, CYAN)
+        texte(surf, "%s · %s" % (t(c.nom), u.situation(a)) + mod_relais.suffixe(u, a), (MX + 10, M + 29), 13, CYAN)
         yy = M + 50
         for nom, val in lignes:
             texte(surf, nom, (MX + 10, yy), 15, GRIS)

@@ -259,6 +259,14 @@ confidentialité).
   Pluton). Les offres se renouvellent tous les trois jours, ou dès qu'elles sont
   acceptées ; une combinaison accomplie ne revient pas avant d'avoir fait le tour du
   vivier. En bac à sable, les contrats se remplissent mais ne paient pas.
+- **Relais de communication** : les sondes (vaisseaux sans capsule) sont pilotées à
+  distance par radio. Leur radio intégrée couvre la Terre, la Lune, Vénus et Mars ;
+  au-delà, il faut une **antenne** (Jupiter, Saturne) ou une **grande antenne** (tout le
+  système, débloquée par la mission *Relais lointain*). Sans liaison, le pilote
+  automatique refuse et s'arrête en vol (« Perte de signal ») — le pilotage manuel reste
+  possible. Un **relais** est tout satellite porteur d'antenne en orbite stable : une
+  sonde nue près de Jupiter peut passer par lui (« Signal : Relais » dans le panneau
+  d'infos). Les vaisseaux habités et les tutoriels sont toujours joignables.
 
 ## Commandes (clavier AZERTY)
 
@@ -490,7 +498,8 @@ jeu/univers.py        la simulation : physique, rails, étages, amarrage, atterr
                       roulage, drapeaux plantés
 jeu/equipage.py       astronautes : réserve, embarquement, sauvetage en orbite, recrutement
 jeu/contrats.py       contrats procéduraux : offres au hangar, primes d'appoint
-jeu/missions.py       les 31 missions et leurs conditions
+jeu/relais.py         communication : portées radio, liaison directe ou par relais
+jeu/missions.py       les 32 missions et leurs conditions
 jeu/jalons.py         les jalons de la page Réussites
 jeu/album.py          l'album photo : captures des posés et amarrages (dossier album/)
 jeu/sauvegarde.py     sauvegarde JSON

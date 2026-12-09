@@ -9,6 +9,7 @@ vérifiés au même endroit, deux fois par seconde (univers._periodique).
 from math import hypot
 from .constantes import NOM_STATION, CYAN
 from .missions import _drapeau, _pose_sur_terre_avec, _satellites
+from . import relais as mod_relais
 from . import album
 from .textes import t
 from .vaisseau import Vaisseau
@@ -72,6 +73,8 @@ JALONS = [
                            for s in u.vaisseaux)),
     Jalon("sauvetage", "jalon_sauvetage_t",
           lambda u, v: reglages.STATS.get("sauvetages", 0) >= 1),
+    Jalon("relais", "jalon_relais_t",
+          lambda u, v: any(mod_relais.est_relais(s) for s in u.vaisseaux)),
 ]
 
 

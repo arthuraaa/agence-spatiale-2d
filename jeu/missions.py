@@ -7,6 +7,7 @@ from math import hypot
 from .constantes import NOM_STATION, VERT, CYAN
 from .pieces import CATALOGUE
 from .textes import t
+from . import relais as mod_relais
 
 
 class Mission:
@@ -71,6 +72,11 @@ def _station_agrandie(u, v):
     return any(s.contient_proprietaire(NOM_STATION) and s.compte("module") >= 3 for s in u.vaisseaux)
 
 
+def _relais(u, v):
+    """Un relais de communication en orbite : satellite porteur d'antenne."""
+    return any(mod_relais.est_relais(s) for s in u.vaisseaux)
+
+
 def _grand_tour(u, v):
     return v is not None and all("soi:" + n in v.drapeaux
                                  for n in ("Jupiter", "Saturne", "Uranus", "Neptune"))
@@ -131,6 +137,8 @@ MISSIONS = [
     Mission("mars_sol", "Premiers pas sur Mars", "Se poser sur Mars.", 80_000, _drapeau("pose:Mars")),
     Mission("venus_soi", "Étoile du berger", "Survoler Vénus.", 40_000, _drapeau("soi:Vénus")),
     Mission("jupiter_soi", "La géante", "Atteindre Jupiter.", 80_000, _drapeau("soi:Jupiter")),
+    Mission("relais", "Relais lointain", "Mettre une sonde radio en orbite de Jupiter.", 90_000,
+            _relais),
     Mission("titan_sol", "Titan", "Se poser sur Titan (pense au parachute !).", 150_000,
             _drapeau("pose:Titan")),
     Mission("grand_tour", "Grand Tour", "Visiter Jupiter, Saturne, Uranus et Neptune avec un seul vaisseau.",
