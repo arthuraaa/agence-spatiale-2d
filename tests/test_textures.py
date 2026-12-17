@@ -50,6 +50,7 @@ def dessine_jupiter(mx):
     (mx=1 : sans miroir, mx=-1 : vue du jeu, miroir horizontal)."""
     u = Univers(bac_a_sable=True)
     u.vaisseaux = []               # on veut juste les corps, pas la station
+    u.t = 2525.0                   # Grande Tache rouge côté jour : la nuit, désormais profonde, l'assombrirait
     j = u.par_nom["Jupiter"]
     cam = rendu.Camera()
     cam.taille(1200, 540)

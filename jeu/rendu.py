@@ -276,8 +276,63 @@ def _rect(x0, y0, x1, y1):
     return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
 
 
-def _rect(x0, y0, x1, y1):
-    return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+def _demi_polygone(pts, signe):
+    """Coupe un polygone par le demi-plan x * signe >= 0 (la moitié d'une pièce)."""
+    out = []
+    for k in range(len(pts)):
+        (x0, y0), (x1, y1) = pts[k], pts[(k + 1) % len(pts)]
+        d0, d1 = x0 * signe, x1 * signe
+        if d0 >= 0.0:
+            out.append((x0, y0))
+        if (d0 >= 0.0) != (d1 >= 0.0):
+            f = d0 / (d0 - d1)
+            out.append((x0 + (x1 - x0) * f, y0 + (y1 - y0) * f))
+    return out
+
+
+def _hublots(surf, P, p, l, h, retournee, yb, yh):
+    """Fenêtres allumées de l'intérieur la nuit (couleur brute : une lumière ne s'assombrit pas)."""
+    if p.m.forme == "capsule":
+        rects = ((-l * .11, h * .45, l * .11, h * .66),)
+    else:                                          # module : les deux petites fenêtres
+        rects = ((-0.3, h * .18, 0.3, h * .28), (-0.3, h * .68, 0.3, h * .78))
+    for x0, y0, x1, y1 in rects:
+        if retournee:
+            pts = [P(x0, yh - y0), P(x1, yh - y0), P(x1, yh - y1), P(x0, yh - y1)]
+        else:
+            pts = [P(x0, yb + y0), P(x1, yb + y0), P(x1, yb + y1), P(x0, yb + y1)]
+        pygame.draw.polygon(surf, (255, 214, 125), pts)
+
+
+def _lumiere_piece(surf, P, formes, l, h, bx, by, soleil, teinte, retournee=False,
+                   yb=0.0, yh=0.0):
+    """Éclairage directionnel d'une pièce : la moitié à l'opposé du Soleil s'assombrit,
+    le flanc éclairé garde un liseré clair. (bx, by) : vecteur latéral écran."""
+    n = hypot(bx, by) or 1.0
+    s = (bx * soleil[0] + by * soleil[1]) / n
+    if abs(s) <= 0.15:
+        return                                     # Soleil de face : pas de flanc ombré
+    cote = 1.0 if s > 0.0 else -1.0                # côté x local éclairé
+    for couleur, pts in formes:
+        moitie = _demi_polygone(pts, -cote)
+        if len(moitie) < 3:
+            continue
+        if retournee:
+            poly = [P(x, yh - y) for x, y in moitie]
+        else:
+            poly = [P(x, yb + y) for x, y in moitie]
+        try:
+            gfxdraw.filled_polygon(surf, [(int(x), int(y)) for x, y in poly], (10, 14, 26, 84))
+        except (OverflowError, pygame.error):
+            pass
+    corps = max(formes, key=lambda cp: len(cp[1]))     # silhouette de la pièce
+    if any(abs(x - cote * l / 2) < 0.03 for x, _ in corps[1]):
+        coul = teinte(melange(corps[0], BLANC, 0.45))
+        if retournee:
+            a, b = P(cote * l / 2, yh - 0.06 * h), P(cote * l / 2, yh - 0.94 * h)
+        else:
+            a, b = P(cote * l / 2, yb + 0.06 * h), P(cote * l / 2, yb + 0.94 * h)
+        pygame.draw.line(surf, coul, a, b, 1)
 
 
 _teintees = {}                  # clé de réservoir -> couleur de son corps, teintée par la peinture
@@ -462,12 +517,13 @@ def _plasma(surf, sx, sy, ux, uy, taille, chaleur):
 
 
 def dessiner_pile(surf, v, g, origine, axe, perp, flamme=0.0, vide=1.0, selection=None,
-                  jour=1.0):
+                  jour=1.0, soleil=None):
     """
     Dessine toutes les pièces d'un vaisseau.
     origine : position écran du centre de masse ; axe / perp : vecteurs écran (px par mètre)
     correspondant à « vers le nez » et « latéral ». Sert aussi au hangar.
     jour : éclairage solaire (1 = plein jour, 0.14 = côté nuit).
+    soleil : direction du Soleil à l'écran (nx, ny) ; None = éclairage neutre (hangar).
     """
     ox, oy = origine
     ax, ay = axe
@@ -496,12 +552,19 @@ def dessiner_pile(surf, v, g, origine, axe, perp, flamme=0.0, vide=1.0, selectio
                                                             P(x1 - s * 0.25, pied)])
                 pygame.draw.polygon(surf, teinte((70, 72, 80)), [P(x1 - s * 0.6, pied), P(x1 + s * 0.4, pied),
                                                          P(x1 + s * 0.4, pied - 0.15), P(x1 - s * 0.6, pied - 0.15)])
-        for couleur, pts in formes_piece(p, l, h):
+        formes = formes_piece(p, l, h)
+        for couleur, pts in formes:
             if p.retournee:
                 poly = [P(x, yh - y) for x, y in pts]
             else:
                 poly = [P(x, yb + y) for x, y in pts]
             pygame.draw.polygon(surf, teinte(couleur), poly)
+        if hypot(bx, by) * l >= 9.0:                   # assez large à l'écran pour la lumière
+            if nuit > 0.45 and p.m.forme in ("capsule", "module"):
+                _hublots(surf, P, p, l, h, p.retournee, yb, yh)
+            if soleil is not None:
+                _lumiere_piece(surf, P, formes, l, h, bx, by, soleil, teinte,
+                               p.retournee, yb, yh)
         if selection is p:
             pygame.draw.polygon(surf, CYAN, [P(-l / 2, yb), P(l / 2, yb), P(l / 2, yh), P(-l / 2, yh)], 2)
         if i == i_moteur:                              # flamme du moteur actif
@@ -510,10 +573,11 @@ def dessiner_pile(surf, v, g, origine, axe, perp, flamme=0.0, vide=1.0, selectio
                 _fumee(surf, P, yb, l, hypot(ax, ay), vide)
         if p.parachute == "ouvert" and p.ouverture > 0.0:
             _voile(surf, P, p, l, yh)
-    _dessiner_boosters(surf, v, g, P, flamme, vide, selection, nuit)
+    _dessiner_boosters(surf, v, g, P, flamme, vide, selection, nuit, soleil, bx, by)
 
 
-def _dessiner_boosters(surf, v, g, P, flamme, vide, selection, nuit):
+def _dessiner_boosters(surf, v, g, P, flamme, vide, selection, nuit, soleil=None,
+                       bx=0.0, by=0.0):
     """Piles latérales : les boosters à gauche ET à droite du cœur, une annexe amarrée
     (port latéral) seulement à droite."""
     from .vaisseau import porteurs_actifs, moteur_et_reservoirs, indice_moteur
@@ -535,9 +599,17 @@ def _dessiner_boosters(surf, v, g, P, flamme, vide, selection, nuit):
             for j, (q, (yh, yb)) in enumerate(zip(pile, segs)):
                 l, h = q.m.l, q.m.h
                 xc = cote * ecart
-                for couleur, pts in formes_piece(q, l, h):
+
+                def Q(x, y, xc=xc, yb=yb):
+                    return P(xc + x, yb + y)
+
+                formes = formes_piece(q, l, h)
+                for couleur, pts in formes:
                     pygame.draw.polygon(surf, melange(couleur, (22, 28, 46), nuit),
                                         [P(xc + x, yb + y) for x, y in pts])
+                if soleil is not None and hypot(bx, by) * l >= 9.0:
+                    teinte_b = (lambda c: melange(c, (22, 28, 46), nuit))
+                    _lumiere_piece(surf, Q, formes, l, h, bx, by, soleil, teinte_b)
                 if selection is q:
                     pygame.draw.polygon(surf, CYAN, [P(xc - l / 2, yb), P(xc + l / 2, yb),
                                                      P(xc + l / 2, yh), P(xc - l / 2, yh)], 2)
@@ -583,17 +655,30 @@ for _j in range(128):
     for _i in range(64, 128):                      # moitié droite = côté nuit
         _xx = (_i + 0.5) / 64.0 - 1.0
         if _xx * _xx + _yy * _yy <= 1.0:
-            _OMBRE.set_at((_i, _j), (0, 0, 10, int(150 * _xx ** 0.75)))
+            _OMBRE.set_at((_i, _j), (3, 5, 14, int(235 * _xx ** 0.35)))
+# la même pour les corps avec air : une bande orangée le long du terminateur, côté jour
+_OMBRE_ATMO = _OMBRE.copy()
+for _i in range(42, 64):
+    _xx = (_i + 0.5) / 64.0 - 1.0
+    f = max(0.0, 1.0 - abs(_xx + 0.14) / 0.24)     # s'estompe des deux côtés de la bande
+    if f <= 0.0:
+        continue
+    for _j in range(128):
+        _yy = (_j + 0.5) / 64.0 - 1.0
+        if _xx * _xx + _yy * _yy <= 1.0:
+            _OMBRE_ATMO.set_at((_i, _j), (255, 148, 66, int(56 * f)))
 _OMBRES = {}          # cache des ombres tournées / mises à l'échelle
 
 
-def _ombre_nuit(surf, sx, sy, rp, a0):
-    """Assombrit le côté nuit d'un corps (centre sx,sy, rayon rp, nuit vers a0)."""
+def _ombre_nuit(surf, sx, sy, rp, a0, crepuscule=False):
+    """Assombrit le côté nuit d'un corps (centre sx,sy, rayon rp, nuit vers a0).
+    crepuscule : corps avec air, une bande orangée le long du terminateur côté jour."""
     taille = (max(16, min(int(2 * rp), 3 * RAYON_GRAND_CERCLE)) + 31) // 32 * 32  # toujours ≥ 2rp
-    cle = (int(a0 * 28.65 / 4), taille)            # angle quantisé par pas de 4°
+    cle = (int(a0 * 28.65 / 4), taille, crepuscule)     # angle quantisé par pas de 4°
     ombre = _OMBRES.get(cle)
     if ombre is None:
-        ombre = pygame.transform.rotozoom(_OMBRE, -degrees(a0), taille / 128.0)
+        ombre = pygame.transform.rotozoom(_OMBRE_ATMO if crepuscule else _OMBRE,
+                                          -degrees(a0), taille / 128.0)
         _OMBRES[cle] = ombre
         # budget mémoire : les grosses ombres coûtent cher, on jette les plus anciennes
         pixels = sum(o.get_width() * o.get_height() for o in _OMBRES.values())
@@ -893,6 +978,8 @@ def _dessiner_corps(surf, u, cam, c, fond):
             disque(surf, sol, sx, sy, rp)
             _terrain_relief(surf, u, cam, c, bx, by, sol)
             _decor_sol(surf, u, cam, c, melange(sol, NOIR, 0.15))
+            if c.ocean:
+                _reflet_ocean(surf, u, cam, c)
         else:
             if rp <= TEX_RMAX:                    # texture pré-rendue : tous les détails
                 _texture_ecran(surf, cam, c, sx, sy, rp, c.angle_rotation(u.t))
@@ -951,7 +1038,9 @@ def _dessiner_corps(surf, u, cam, c, fond):
                                     pygame.draw.circle(surf, coul, (int(tx), int(ty)), rt)
             if not c.etoile and rp > 5 and abs(sx) < 9000 and abs(sy) < 9000:
                 a0 = atan2(-soleil_y, -soleil_x)                  # direction de la nuit
-                _ombre_nuit(surf, sx, sy, rp, a0)
+                # avec air : l'ombre gagne le halo, et le terminateur s'orange
+                r_ombre = max(rp, (c.R + c.atm_h) * cam.zoom) if c.atm_h > 0 else rp
+                _ombre_nuit(surf, sx, sy, r_ombre, a0, crepuscule=c.atm_h > 0)
     # sphère d'influence et nom
     rs = c.soi * cam.zoom if c.soi < INFINI else 0
     if 40 < rs < 30000 and rp < 400:
@@ -1003,6 +1092,17 @@ def _decor_sol(surf, u, cam, c, couleur):
     clair = melange(couleur, BLANC, 0.22)
     taches_couleur = [tc for _, d, _, tc in c.taches if d > 0] or [fonce]
     cratere = c.atm_h == 0 and not c.gazeux and not c.etoile
+    dxs, dys = cam.direction_ecran(-bx, -by)       # vers le Soleil à l'écran
+    dn = hypot(dxs, dys) or 1.0
+    dxs, dys = -dxs / dn, -dys / dn                # vers l'anti-Soleil : les ombres vivent là
+
+    def ombre_caillou(t, ox, oy):
+        try:
+            gfxdraw.filled_ellipse(surf, int(ox + dxs * (t + 1.5)), int(oy + dys * (t + 1.5)),
+                                   int(t * 0.9) + 1, int(t * 0.5) + 1, (15, 18, 30, 55))
+        except (OverflowError, pygame.error):
+            pass
+
     for k in range(k0 - 14, k0 + 15):
         ang = k * esp / c.R + rot
         h = (k * 2654435761 + graine) & 0xffff
@@ -1012,6 +1112,7 @@ def _decor_sol(surf, u, cam, c, couleur):
         if -14 < px < cam.l + 14 and -14 < py < cam.h + 14:
             mode = (h >> 5) & 3
             if mode == 0 or (not cratere and mode == 1):
+                ombre_caillou(t, px, py)
                 pygame.draw.circle(surf, fonce, (int(px), int(py)), t)                  # caillou sombre
             elif cratere and mode == 1:
                 r = 3 + (h >> 7) % 9                                                    # cratère au sol
@@ -1021,7 +1122,36 @@ def _decor_sol(surf, u, cam, c, couleur):
                 pygame.draw.circle(surf, taches_couleur[h % len(taches_couleur)],
                                    (int(px), int(py)), 3 + (h >> 9) % 7)                # tache de couleur
             else:
+                ombre_caillou(t, px, py)
                 pygame.draw.circle(surf, clair, (int(px), int(py)), 2 + (h >> 11) % 6)  # caillou clair
+
+
+_REFLETS = {}      # nom du corps -> liste d'étincelles (le long du Soleil, écart latéral, taille, éclat)
+
+
+def _reflet_ocean(surf, u, cam, c):
+    """Chemin d'étincelles du Soleil sur un océan, vu de près : de petits éclats clairs
+    dispersés autour du point subsolaire, précalculés (déterministes, coût nul par image
+    en dehors des cercles eux-mêmes)."""
+    bx, by = u.position_corps(c)
+    sx, sy = cam.vers_ecran(bx, by)
+    rp = c.R * cam.zoom
+    dx, dy = cam.direction_ecran(-bx, -by)         # vers le Soleil à l'écran
+    n = hypot(dx, dy) or 1.0
+    dx, dy = dx / n, dy / n
+    etincelles = _REFLETS.get(c.nom)
+    if etincelles is None:
+        rng = random.Random(crc32(c.nom.encode("utf-8")) + 4242)
+        etincelles = [(0.04 + 0.22 * rng.random() ** 1.6, (rng.random() - 0.5) * 0.14,
+                       0.8 + 1.8 * rng.random(), 0.35 + 0.65 * rng.random()) for _ in range(26)]
+        _REFLETS[c.nom] = etincelles
+    for f, lat, taille, eclat in etincelles:
+        try:
+            gfxdraw.filled_circle(surf, int(sx + (dx * f - dy * lat) * rp),
+                                  int(sy + (dy * f + dx * lat) * rp), int(taille),
+                                  (255, 246, 214, int(60 * eclat)))
+        except (OverflowError, pygame.error):
+            pass
 
 
 def _pas_de_tir(surf, u, cam):
@@ -1190,6 +1320,54 @@ def _dessiner_trajectoire(surf, u, cam, troncons, couleurs, marqueurs=True, echa
             cercle(surf, melange(NOIR, c.couleur, 0.3), px, py, c.soi * cam.zoom)
 
 
+def _ombre_portee(surf, u, cam, v, g):
+    """Ombre du vaisseau projetée au sol : ellipse sombre décalée à l'opposé du Soleil,
+    qui pâlit et s'étire avec l'altitude (un repère précieux à l'atterrissage)."""
+    c = v.corps
+    if c.gazeux:
+        return                                     # pas de sol sur un géant gazeux
+    alt = u.altitude(v)
+    if alt * cam.zoom > 90.0:
+        return                                     # trop haut : l'ombre s'est effacée
+    e = u.etat(v)
+    r = hypot(e[0], e[1]) or 1.0
+    bx, by = u.position_corps(c)
+    rx, ry = e[0] / r, e[1] / r                    # verticale locale (vers le haut)
+    sxw, syw = -(bx + e[0]), -(by + e[1])          # direction du Soleil depuis le vaisseau
+    sn = hypot(sxw, syw) or 1.0
+    pr = (sxw * rx + syw * ry) / sn
+    tx, ty = sxw / sn - pr * rx, syw / sn - pr * ry    # le long du sol, vers le Soleil
+    tn = hypot(tx, ty)
+    dec = min(6.0, 0.9 * alt)                      # décalage de l'ombre (m), borné
+    if tn > 1e-6:
+        tx, ty = tx / tn * dec, ty / tn * dec
+    else:
+        tx = ty = 0.0                              # Soleil au zénith : l'ombre reste dessous
+    px, py = cam.vers_ecran(bx + (r - alt) * rx + tx, by + (r - alt) * ry + ty)
+    if not (-40 < px < cam.l + 40 and -40 < py < cam.h + 40):
+        return
+    alpha = int(115 * exp(-alt / 30.0))
+    if alpha < 10:
+        return
+    if tn > 1e-6:
+        ex, ey = cam.direction_ecran(tx, ty)
+        en = hypot(ex, ey) or 1.0
+        ex, ey = ex / en, ey / en
+    else:
+        ex, ey = cam.direction_ecran(rx, ry)
+        en = hypot(ex, ey) or 1.0
+        ex, ey = -ex / en, -ey / en
+    lpx = g.longueur * 0.55 * cam.zoom * (1.0 + alt / 60.0)
+    wpx = max(1.5, max(g.largeurs) * 0.55 * cam.zoom)
+    try:
+        pts = [(int(px + (ex * cos(TAU * k / 14) - ey * sin(TAU * k / 14) * wpx / lpx) * lpx),
+                int(py + (ey * cos(TAU * k / 14) + ex * sin(TAU * k / 14) * wpx / lpx) * lpx))
+               for k in range(14)]
+        gfxdraw.filled_polygon(surf, pts, (10, 12, 20, alpha))
+    except (OverflowError, pygame.error):
+        pass
+
+
 def _dessiner_vaisseaux(surf, u, cam, temps_reel):
     a = u.actif
     for v in u.vaisseaux:
@@ -1217,8 +1395,11 @@ def _dessiner_vaisseaux(surf, u, cam, temps_reel):
             r = hypot(e[0], e[1]) or 1.0
             ds = hypot(bx, by) or 1.0
             jour = max(0.14, min(1.0, 0.5 + 1.2 * (-(e[0] * bx + e[1] * by) / (r * ds))))
+            sn = hypot(bx + e[0], by + e[1]) or 1.0     # direction du Soleil à l'écran
+            soleil_ecran = cam.direction_ecran(-(bx + e[0]) / sn, -(by + e[1]) / sn)
+            _ombre_portee(surf, u, cam, v, g)
             dessiner_pile(surf, v, g, (sx, sy), (dx * z, dy * z), (px * z, py * z), flamme,
-                          1.0 - min(1.0, rho / 1.225), jour=jour)
+                          1.0 - min(1.0, rho / 1.225), jour=jour, soleil=soleil_ecran)
             # plasma de rentrée : la coque chauffe quand l'air est dense et la vitesse forte
             w = v.corps.vitesse_rotation
             chaleur = chaleur_rentree(rho, hypot(e[2] + w * e[1], e[3] - w * e[0]))

@@ -96,6 +96,7 @@ def test_silhouette_dessinee():
                            "l": 400, "h": 300})()
     cam.vers_ecran = lambda x, y: (200.0 + (x - cam.x) * cam.zoom,
                                    150.0 - (y - cam.y) * cam.zoom)
+    cam.direction_ecran = lambda dx, dy: (dx, -dy)   # vue sans rotation ni miroir
     u = type("U", (), {"t": 0.0,
                        "position_corps": staticmethod(lambda c: (0.0, 0.0))})()
     coul = (120, 120, 120)

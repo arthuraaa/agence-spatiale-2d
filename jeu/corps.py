@@ -21,9 +21,10 @@ class Corps:
                  couleur=(150, 150, 150), atmosphere=None, rotation=0.0,
                  gazeux=False, etoile=False, taches=(), anneaux=None,
                  couleur_nuit=None, couleur_sol=None, pas_de_tir=False, forage=0.0,
-                 asteroide=False):
+                 asteroide=False, ocean=False):
         self.nom = nom
         self.asteroide = asteroide            # petit corps : pas d'orbite tracée, nom au zoom
+        self.ocean = ocean                    # reflet du Soleil dessiné sur sa surface (Terre)
         self.R = float(rayon)                 # rayon (m)
         self.g = g                            # gravité de surface (m/s²)
         self.mu = g * rayon * rayon           # paramètre gravitationnel (m³/s²)
@@ -139,6 +140,7 @@ def creer_systeme_solaire():
     terre = Corps("Terre", 63_710, 9.81, soleil, 1.496e9, 0.0, (52, 104, 190),
                   atmosphere=(7_000, 1.225, 850, (110, 170, 255)), rotation=8_616.4,
                   couleur_nuit=(14, 28, 60), couleur_sol=(74, 128, 72), pas_de_tir=True,
+                  ocean=True,
                   taches=[(0.3, 0.55, 0.30, (74, 150, 84)), (1.5, 0.50, 0.24, (96, 160, 90)),
                           (2.6, 0.62, 0.26, (180, 160, 100)), (3.9, 0.48, 0.33, (70, 140, 80)),
                           (5.2, 0.60, 0.22, (90, 150, 86)), (0.0, 0.0, 0.16, (240, 244, 250))])

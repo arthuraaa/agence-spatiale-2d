@@ -174,6 +174,10 @@ compilé d'un APK « donneur » (ancien, non aligné sur 16 Ko) et `verifier_paq
 - La foreuse a besoin d'énergie (`jeu/energie.py`) : sans panneaux elle s'arrête au bout de
   vingt minutes de jeu. Un test qui attend un réservoir plein **doit être borné** et alimenter
   sa foreuse (test_forage a tourné en boucle infinie).
+- La nuit des planètes est **profonde** (`jeu/rendu.py`, `_ombre_nuit` : alpha 235, terminateur
+  resserré) : un test qui cherche une couleur de tache doit placer son corps côté jour
+  (`dessine_jupiter` règle `u.t` pour la Grande Tache rouge), et une caméra factice qui
+  appelle `_decor_sol` doit connaître `direction_ecran` (test_relief).
 - `Univers.avancer` tourne pour chaque vaisseau à chaque cran : n'y rien ajouter de coûteux
   (`energie.concerne` répond « non » en un parcours pour un vaisseau ordinaire).
 - Tout nouvel état de la partie doit passer par `sauvegarde.univers_vers_dict` : sinon le

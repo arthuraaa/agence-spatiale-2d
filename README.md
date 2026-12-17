@@ -167,6 +167,11 @@ Toutes les images sont dessinées par le code (aucun fichier graphique). Chaque 
 la planète est vue de loin, tournée avec sa vraie rotation ; de près, le décor du sol varie
 d'un lieu à l'autre (cailloux, cratères, taches de couleur, selon le corps), et les pièces de
 la fusée portent des détails dessinés (rivets, soudure, nervures de tuyère, bouclier).
+La lumière est prise en compte : chaque corps a sa **face nuit** (terminateur net, liseré
+orangé au crépuscule pour les mondes avec air, halo atmosphérique assombri côté nuit), les
+fusées sont éclairées du côté du Soleil (flanc à l'ombre, liseré clair, hublots allumés la
+nuit), les vaisseaux proches du sol projettent une **ombre** qui s'écarte et pâlit avec
+l'altitude, et le Soleil se reflète sur l'océan de la Terre.
 Le tout est calibré pour rester fluide sur téléphone (cache borné, aucun re-traitement
 par image).
 
