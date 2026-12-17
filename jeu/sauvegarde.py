@@ -59,6 +59,8 @@ def univers_vers_dict(u):
         "contrat_actif": dict(u.contrat_actif) if u.contrat_actif else None,
         "contrats_renouv": u.contrats_renouv,
         "contrats_faits": [list(x) for x in u.contrats_faits],
+        "stations": sorted(u.stations),
+        "releve": dict(u.releve) if u.releve else None,
         # le pilote automatique suit la partie : il reprendra où il en était au chargement
         "pilote": mod_pilote.programme_vers_dict(u.pilote) if u.pilote is not None else None,
     }
@@ -84,6 +86,9 @@ def dict_vers_univers(d):
     u.contrat_actif = dict(d.get("contrat_actif") or {}) or None
     u.contrats_renouv = d.get("contrats_renouv")
     u.contrats_faits = [list(x) for x in d.get("contrats_faits", [])]
+    # vieilles sauvegardes : aucune station déclarée, aucune relève en cours
+    u.stations = set(x for x in d.get("stations", []) if isinstance(x, str))
+    u.releve = dict(d.get("releve") or {}) or None
     sur_rails = []
     for dv in d["vaisseaux"]:
         pieces = [Piece.depuis_dict(x) for x in dv["pieces"]]
@@ -95,7 +100,9 @@ def dict_vers_univers(d):
         v.sas, v.rcs = dv.get("sas", "stab"), dv.get("rcs", False)
         v.ref_vitesse = dv.get("ref", "orbite")
         v.drapeaux = set(dv.get("drapeaux", []))
-        v.equipage = list(dv.get("equipage", []))
+        if not any(p.occupants for p in v._pieces_toutes()):
+            # vieille sauvegarde : une liste plate, que l'on range dans les pièces habitables
+            v.equipage = list(dv.get("equipage", []))
         v.base = dv.get("base", False)          # vieilles sauvegardes : aucun vaisseau n'était une base
         v.vitesse_sol = dv.get("vitesse_sol", 0.0)
         v.roulages = dict(dv.get("roulages", {}))

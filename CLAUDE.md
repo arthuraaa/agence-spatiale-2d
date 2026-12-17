@@ -68,7 +68,8 @@ jeu/equipage.py         réserve d'astronautes, embarquement, sauvetage en orbit
 jeu/contrats.py         contrats procéduraux : offres au hangar, primes d'appoint
 jeu/relais.py           communication : portées radio, liaison directe ou par relais
 jeu/bases.py            bases permanentes : déclarer un vaisseau posé comme base
-jeu/missions.py         les 34 missions de la carrière
+jeu/stations.py       stations orbitales : déclarer une station, transfert d'équipage, relève
+jeu/missions.py         les 36 missions de la carrière
 jeu/tutoriel.py         moteur des tutoriels ET des scénarios (bulle, étapes, crash → Réessayer)
 jeu/scenarios.py        missions historiques (Spoutnik, Vostok, Apollo 11, Apollo 13)
 jeu/triche.py           photos de la partie (retour 30 s), plein, mise en orbite
@@ -159,6 +160,11 @@ compilé d'un APK « donneur » (ancien, non aligné sur 16 Ko) et `verifier_paq
   vaisseaux, qui changent à chaque amarrage et séparation.
 - Page Réussites (menu.py) pleine : chaque nouveau jalon doit tenir en 3 colonnes dans
   540 px (rangées de 26 px, titre ≤ 212 px de large en 4:3) — `test_reussites` surveille.
+- L'équipage est porté par les pièces (`Piece.occupants`) : `Vaisseau.equipage` est une
+  propriété calculée, dont le setter range une liste plate dans les pièces habitables. Ne
+  jamais faire `v.equipage.extend(...)` (liste éphémère) : réaffecter (`v.equipage = v.equipage + …`).
+- Menu pause tactile (`vol.py`, `_menu_boutons`, deux colonnes de 54 px) : **15 entrées
+  maximum** dans 540 px — il est plein.
 - Tout nouvel état de la partie doit passer par `sauvegarde.univers_vers_dict` : sinon le
   « retour 30 s » de la triche (qui s'en sert) le perd.
 - Sons : les canaux 0 à 9 sont réservés (boucles, puis musique : `sons.CANAUX_MUSIQUE`).

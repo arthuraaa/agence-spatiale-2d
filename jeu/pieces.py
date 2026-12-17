@@ -125,7 +125,7 @@ class Piece:
     """Une pièce réelle montée sur un vaisseau (avec son carburant restant...)."""
 
     __slots__ = ("m", "carburant", "mono", "retournee", "proprietaire", "parachute", "ouverture",
-                 "laterales")
+                 "laterales", "occupants")
 
     def __init__(self, cle, proprietaire=""):
         self.m = CATALOGUE[cle]               # le modèle
@@ -138,6 +138,7 @@ class Piece:
         # Boosters latéraux accrochés à cette pièce : la pile d'UN booster (du haut vers le bas,
         # en commençant par le découpleur radial). Il y en a toujours deux, symétriques.
         self.laterales = []
+        self.occupants = []                   # astronautes dans cette pièce (si elle a des places)
 
     def masse(self):
         return self.m.masse + self.carburant + self.mono
@@ -148,6 +149,8 @@ class Piece:
              "parachute": self.parachute, "ouverture": self.ouverture}
         if self.laterales:
             d["laterales"] = [q.vers_dict() for q in self.laterales]
+        if self.occupants:
+            d["occupants"] = list(self.occupants)
         return d
 
     @staticmethod
@@ -159,6 +162,7 @@ class Piece:
         p.parachute = d.get("parachute", p.parachute)
         p.ouverture = d.get("ouverture", 0.0)
         p.laterales = [Piece.depuis_dict(q) for q in d.get("laterales", [])]
+        p.occupants = [x for x in d.get("occupants", []) if isinstance(x, str)]
         return p
 
 

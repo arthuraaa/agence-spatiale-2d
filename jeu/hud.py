@@ -9,6 +9,7 @@ from . import pilote as mod_pilote
 from . import equipage as mod_equipage
 from . import contrats as mod_contrats
 from . import relais as mod_relais
+from . import stations as mod_stations
 from . import reglages
 from .corps import Corps
 from .orbite import INFINI
@@ -62,6 +63,13 @@ def infos_noeud(u, v):
         lignes.append((t("Approche prévue"), fmt_distance(max(0.0, d)), BLEU_PLAN))
     return lignes, 46 + 19 * len(lignes) + 36
 
+
+def qualificatifs(u, a):
+    """« · Base », « · Station » : ce que le vaisseau est en plus d'être un vaisseau."""
+    q = " · " + t("Base") if a.base else ""
+    if mod_stations.est_station(u, a):
+        q += " · " + t("Station")
+    return q
 
 class Hud:
     POPUP = dict(largeur=180, h_bouton=26, pas=30, police=16)     # menu contextuel (clic sur un objet)
@@ -199,7 +207,7 @@ class Hud:
         x, y, vx, vy = u.etat(a)
         r = hypot(x, y)
         panneau(surf, (10, 10, 270, 188))
-        texte(surf, a.nom + (" · " + t("Base") if a.base else ""), (20, 16), 17, BLANC, gras=True)
+        texte(surf, a.nom + qualificatifs(u, a), (20, 16), 17, BLANC, gras=True)
         texte(surf, "%s · %s" % (t(c.nom), u.situation(a)) + mod_relais.suffixe(u, a), (20, 38), 13, CYAN)
         rvx, rvy = u.vitesse_reference(a)
         w = c.vitesse_rotation

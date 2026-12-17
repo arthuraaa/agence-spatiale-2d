@@ -266,7 +266,6 @@ class Vaisseau:
         self.plan = []                  # trajectoire prévue après la manœuvre
         self.racine = self.premiere_commande()   # pièce depuis laquelle on pilote
         self.drapeaux = set()           # historique : "orbite:Terre", "pose:Lune"...
-        self.equipage = []              # noms des astronautes embarqués
         self.base = False               # déclaré « Fondre en base » : installation permanente
         self.vitesse_sol = 0.0          # vitesse de roulage (m/s le long du sol) si posé
         self.roulages = {}              # distance roulée par corps : {"Lune": 1452.0}
@@ -300,6 +299,39 @@ class Vaisseau:
     def places(self):
         """Nombre de places d'astronautes dans le vaisseau."""
         return sum(p.m.places for p in self.pieces)
+
+    # ------------------------------------------------------------ équipage
+    @property
+    def equipage(self):
+        """Noms des astronautes embarqués, du haut vers le bas de la pile. Chacun est dans une
+        pièce habitable (Piece.occupants) : il suit sa pièce à l'amarrage comme à la séparation."""
+        return [nom for p in self._pieces_toutes() for nom in p.occupants]
+
+    @equipage.setter
+    def equipage(self, noms):
+        """Range une liste plate d'astronautes dans les pièces qui ont des places."""
+        reste = list(noms)
+        for p in self.quartiers():
+            p.occupants, reste = reste[:p.m.places], reste[p.m.places:]
+
+    def quartiers(self):
+        """Les pièces habitables (capsule, module habitat), du haut vers le bas de la pile."""
+        return [p for p in self._pieces_toutes() if p.m.places > 0]
+
+    def transferer(self, source, cible, nom=None):
+        """Fait passer un astronaute (le premier de la pièce, ou `nom`) de la pièce `source` à la
+        pièce `cible`. Renvoie le nom transféré, ou None (absent, pièce pleine, même pièce)."""
+        if source is cible or len(cible.occupants) >= cible.m.places:
+            return None
+        if nom is None:
+            if not source.occupants:
+                return None
+            nom = source.occupants[0]
+        if nom not in source.occupants:
+            return None
+        source.occupants.remove(nom)
+        cible.occupants.append(nom)
+        return nom
 
     def prix(self):
         def prix_pile(pile, n):

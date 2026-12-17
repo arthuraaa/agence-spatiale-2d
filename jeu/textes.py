@@ -1056,6 +1056,28 @@ TOUT = {
     "peinture_violet": {"fr": "Violet", "en": "Purple"},
     "peinture_noir": {"fr": "Noir", "en": "Black"},
 
+    # ---- Stations orbitales ----
+    "declarer_station": {"fr": "Déclarer station", "en": "Declare station"},
+    "station_creee": {"fr": "{nom} est maintenant une station.", "en": "{nom} is now a station."},
+    "Transfert d'équipage": {"fr": "Transfert d'équipage", "en": "Crew transfer"},
+    "TRANSFERT D'ÉQUIPAGE": {"fr": "TRANSFERT D'ÉQUIPAGE", "en": "CREW TRANSFER"},
+    "Choisis un astronaute, puis « Ici » sur la pièce où il doit aller.": {
+        "fr": "Choisis un astronaute, puis « Ici » sur la pièce où il doit aller.",
+        "en": "Pick an astronaut, then tap “Here” on the part they should move to."},
+    "Ici": {"fr": "Ici", "en": "Here"},
+    "Personne à bord": {"fr": "Personne à bord", "en": "Nobody aboard"},
+    "Relève d'équipage effectuée": {"fr": "Relève d'équipage effectuée",
+                                    "en": "Crew rotation complete"},
+    "Station habitée": {"fr": "Station habitée", "en": "Crewed station"},
+    "Déclarer station un vaisseau porteur d'un module habitat, en orbite de la Terre.": {
+        "fr": "Déclarer station un vaisseau porteur d'un module habitat, en orbite de la Terre.",
+        "en": "Declare a ship with a habitat module as a station, in orbit around Earth."},
+    "Relève": {"fr": "Relève", "en": "Crew rotation"},
+    "Effectuer une relève d'équipage : un astronaute entre dans une station pendant qu'un autre en sort.": {
+        "fr": "Effectuer une relève d'équipage : un astronaute entre dans une station pendant qu'un autre en sort.",
+        "en": "Rotate a crew: one astronaut enters a station while another leaves."},
+    "jalon_station_orbitale_t": {"fr": "Première station orbitale", "en": "First station in orbit"},
+
     # ---- Équipage et sauvetage ----
     "Équipage": {"fr": "Équipage", "en": "Crew"},
     "Équipage : {n}/{total}": {"fr": "Équipage : {n}/{total}", "en": "Crew: {n}/{total}"},

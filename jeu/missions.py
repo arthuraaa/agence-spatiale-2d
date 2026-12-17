@@ -9,6 +9,7 @@ from .pieces import CATALOGUE
 from .textes import t
 from . import reglages
 from . import relais as mod_relais
+from . import stations as mod_stations
 
 
 class Mission:
@@ -78,6 +79,11 @@ def _relais(u, v):
     return any(mod_relais.est_relais(s) for s in u.vaisseaux)
 
 
+def _station_habitee(u, v):
+    return any(mod_stations.est_station(u, s) and s.compte("module") >= 1
+               and "orbite:Terre" in s.drapeaux for s in u.vaisseaux)
+
+
 def _trois_foyers(u, v):
     """Des bases déclarées sur trois corps différents, hors de la Terre."""
     return len({s.corps.nom for s in u.vaisseaux
@@ -117,6 +123,9 @@ MISSIONS = [
             15_000, lambda u, v: reglages.STATS.get("recuperations", 0) >= 3),
     Mission("module", "Agrandir la station", "Ajouter un module habitat à la Station Alpha.",
             20_000, _station_agrandie),
+    Mission("station_habitee", "Station habitée",
+            "Déclarer station un vaisseau porteur d'un module habitat, en orbite de la Terre.",
+            25_000, _station_habitee),
     Mission("geo", "Géostationnaire", "Un satellite dont la période égale le jour terrestre (2 h 24).",
             20_000, _geostationnaire),
     Mission("lune_soi", "Survol lunaire", "Entrer dans la sphère d'influence de la Lune.",
@@ -130,6 +139,9 @@ MISSIONS = [
     Mission("equipage_lune", "Astronautes sur la Lune",
             "Faire alunir un astronaute sur la Lune.", 40_000,
             lambda u, v: _sur(v, "Lune") and v.mode == "pose" and len(v.equipage) > 0),
+    Mission("releve", "Relève",
+            "Effectuer une relève d'équipage : un astronaute entre dans une station pendant "
+            "qu'un autre en sort.", 50_000, lambda u, v: reglages.STATS.get("releves", 0) >= 1),
     Mission("raffinerie", "Raffinerie lunaire",
             "Extraire du carburant du sol lunaire avec une foreuse.", 30_000,
             _drapeau("extraction:Lune")),

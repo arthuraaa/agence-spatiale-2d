@@ -3,16 +3,17 @@
 from math import hypot, inf
 import time
 import pygame
-from .constantes import (BLANC, GRIS, CYAN, VERT, ROUGE, JAUNE, ORANGE, ACCEL_MAX_PHYSIQUE,
+from .constantes import (BLANC, GRIS, GRIS_FONCE, CYAN, VERT, ROUGE, JAUNE, ORANGE,
+                         ACCEL_MAX_PHYSIQUE,
                          NOEUD_CLIC, NOEUD_SENSIBILITE, NOEUD_PAS_MOLETTE,
                          NOEUD_RAYON_POIGNEE_TACTILE, NOEUD_CLIC_TACTILE, TOLERANCE_DOIGT)
 from .rendu import Camera, dessiner_monde, objet_sous_souris, chaleur_rentree
 from .hud import Hud
 from .hud_tactile import HudTactile, LIBELLES_CAM, LIBELLES_REF
 from .tactile import Doigts
-from . import plateforme, reglages, sons, triche, album, bases
+from . import plateforme, reglages, sons, triche, album, bases, stations
 from .corps import Corps
-from .interface import fmt_masse, texte, texte_multiligne, panneau, Bouton, fmt_nombre
+from .interface import fmt_masse, texte, texte_multiligne, panneau, Bouton, fmt_nombre, police
 from .missions import MISSIONS
 from .univers import REFERENCES
 from . import sauvegarde
@@ -90,7 +91,8 @@ class SceneVol:
         self.tolerance_clic = NOEUD_CLIC_TACTILE if self.tactile else NOEUD_CLIC
         if self.tactile:
             self.cam.rayon_poignee = NOEUD_RAYON_POIGNEE_TACTILE
-        self.panneau = None            # None | "missions" | "aide" | "pause"
+        self.panneau = None            # None | "missions" | "aide" | "pause" | "carburant" | "equipage"
+        self.transfert_sel = None      # (pièce, astronaute) choisi dans le panneau « equipage »
         self.boutons = []              # boutons du panneau ouvert
         self.glisse = None             # poignée de nœud en cours de déplacement
         self.temps_reel = 0.0
@@ -613,6 +615,8 @@ class SceneVol:
             self._panneau_pause(surf, l, h)
         elif self.panneau == "carburant":
             self._panneau_carburant(surf, l, h)
+        elif self.panneau == "equipage":
+            self._panneau_equipage(surf, l, h)
         elif self.panneau == "options":
             self._panneau_options(surf, l, h)
         elif self.u.perdu and self.u.actif is None and self.app.tuto is None:
@@ -881,9 +885,68 @@ class SceneVol:
         self.boutons.append(Bouton((x + larg // 2 - 70, y + haut - (54 if tactile else 42), 140, 44 if tactile else 32),
                                    t("Fermer"), lambda: self.ouvrir("carburant"), 16 if tactile else 14))
 
+    def _panneau_equipage(self, surf, l, h):
+        """Transfert d'équipage entre les pièces habitables du vaisseau (vaisseaux amarrés,
+        ou capsule et module d'un même vaisseau) : on choisit un astronaute, puis « Ici »."""
+        a = self.u.actif
+        quartiers = a.quartiers() if a is not None else []
+        if len(quartiers) < 2:
+            self.panneau, self.transfert_sel = None, None
+            return
+        tactile = self.tactile
+        hl = 78 if tactile else 62
+        n = max(1, min(len(quartiers), (h - 150) // hl))
+        larg = min(640, l - 40)
+        haut = 84 + hl * n + (62 if tactile else 50)
+        x, y = (l - larg) // 2, max(8, (h - haut) // 2)
+        panneau(surf, (x, y, larg, haut), alpha=245)
+        texte(surf, t("TRANSFERT D'ÉQUIPAGE"), (x + 16, y + 14), 18, BLANC, gras=True)
+        texte(surf, t("Choisis un astronaute, puis « Ici » sur la pièce où il doit aller."),
+              (x + 16, y + 44), 13, GRIS)
+        yy = y + 74
+        for p in quartiers[:n]:
+            nom = t("{nom} : {chef}", nom=p.proprietaire, chef=t(p.m.nom)) if p.proprietaire \
+                else t(p.m.nom)
+            texte(surf, nom, (x + 16, yy), 14, BLANC, gras=True)
+            texte(surf, "%d/%d" % (len(p.occupants), p.m.places), (x + larg - 16 - 96, yy), 12,
+                  GRIS, ancre="hd")
+            bx = x + 16
+            for nom_a in p.occupants:                      # un bouton par astronaute à bord
+                lb = max(64, 20 + police(13).size(nom_a)[0])
+                self.boutons.append(Bouton((bx, yy + 24, lb, hl - 30), nom_a,
+                                           lambda p=p, nom_a=nom_a: self._choisir_astronaute(p, nom_a), 13,
+                                           allume=self.transfert_sel == (p, nom_a)))
+                bx += lb + 6
+            if not p.occupants:
+                texte(surf, t("Personne à bord"), (x + 16, yy + 32), 13, GRIS_FONCE)
+            sel = self.transfert_sel
+            ok = sel is not None and sel[0] is not p and len(p.occupants) < p.m.places
+            self.boutons.append(Bouton((x + larg - 16 - 96, yy + 24, 96, hl - 30), t("Ici"),
+                                       lambda p=p: self._transferer_vers(p), 14, actif=ok))
+            yy += hl
+        self.boutons.append(Bouton((x + larg // 2 - 70, y + haut - (54 if tactile else 42), 140, 44 if tactile else 32),
+                                   t("Fermer"), lambda: self.ouvrir("equipage"), 16 if tactile else 14))
+
+    def _choisir_astronaute(self, p, nom):
+        """Sélectionne l'astronaute à faire passer (un deuxième clic le désélectionne)."""
+        self.transfert_sel = None if self.transfert_sel == (p, nom) else (p, nom)
+
+    def _transferer_vers(self, cible):
+        """Fait passer l'astronaute sélectionné dans la pièce `cible` (si elle a la place)."""
+        sel = self.transfert_sel
+        if sel is None:
+            return
+        a = self.u.actif
+        if stations.transferer(self.u, a, sel[0], cible, sel[1]) is not None:
+            self.transfert_sel = None
+
     def _fondre_en_base(self):
         if bases.declarer(self.u, self.u.actif):
             self.ouvrir("pause")                  # referme le menu ; le message s'affiche en vol
+
+    def _declarer_station(self):
+        if stations.declarer(self.u, self.u.actif):
+            self.ouvrir("pause")
 
     def _panneau_pause(self, surf, l, h):
         app, u = self.app, self.u
@@ -895,7 +958,10 @@ class SceneVol:
                 (t("Sauvegarder"), self.sauvegarder, True),
                 (t("Transfert de carburant"), lambda: self.ouvrir("carburant"),
                  u.actif is not None and len(u.actif.sections_reservoirs()) >= 2),
+                (t("Transfert d'équipage"), lambda: self.ouvrir("equipage"),
+                 u.actif is not None and len(u.actif.quartiers()) >= 2),
                 (t("fondre_base"), self._fondre_en_base, bases.peut_declarer(u, u.actif)),
+                (t("declarer_station"), self._declarer_station, stations.peut_declarer(u, u.actif)),
                 # la référence de vitesse et la caméra ont quitté le HUD : elles vivent ici
                 (t("Référence : {ref}", ref=t(LIBELLES_REF.get(u.actif.ref_vitesse, "Vit."))),
                  self.changer_reference, u.actif is not None),
@@ -912,7 +978,10 @@ class SceneVol:
             (t("Sauvegarder (F5)"), self.sauvegarder, True),
             (t("Transfert de carburant"), lambda: self.ouvrir("carburant"),
              u.actif is not None and len(u.actif.sections_reservoirs()) >= 2),
+            (t("Transfert d'équipage"), lambda: self.ouvrir("equipage"),
+             u.actif is not None and len(u.actif.quartiers()) >= 2),
             (t("fondre_base"), self._fondre_en_base, bases.peut_declarer(u, u.actif)),
+            (t("declarer_station"), self._declarer_station, stations.peut_declarer(u, u.actif)),
             (t("Options"), lambda: self.ouvrir("options"), True),
             (t("Menu principal"), app.aller_menu, True),
             (t("Quitter le jeu"), app.quitter, True)], l, h)

@@ -79,6 +79,7 @@ JALONS = [
           lambda u, v: any(s.base and s.corps.nom != "Terre" for s in u.vaisseaux)),
     Jalon("recuperation", "jalon_recuperation_t",
           lambda u, v: reglages.STATS.get("recuperations", 0) >= 1),
+    Jalon("premiere_station", "jalon_station_orbitale_t", lambda u, v: bool(u.stations)),
 ]
 
 

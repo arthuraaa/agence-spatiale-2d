@@ -280,6 +280,13 @@ confidentialité).
 - **Peinture de l'agence** : la pastille à côté du titre HANGAR fait tourner sept teintes,
   puis la couleur d'origine. Les réservoirs de toutes les fusées et le fanion des drapeaux
   plantés prennent la teinte ; le choix est gardé d'une partie à l'autre.
+- **Stations orbitales** : un vaisseau en orbite stable porteur d'un port d'amarrage se
+  déclare **station** (menu pause du vol → *Déclarer station* ; « · Station » sur son tableau
+  de bord). Le statut suit les pièces : il survit aux amarrages et aux séparations. Quand un
+  vaisseau habité lui est amarré, *Transfert d'équipage* fait passer un astronaute d'une pièce
+  à l'autre — chacun est porté par sa capsule ou son module habitat. Une **relève** (un
+  astronaute entre dans la station pendant qu'un autre en sort) compte pour la carrière :
+  jalon « Première station orbitale », missions *Station habitée* et *Relève*.
 
 ## Commandes (clavier AZERTY)
 
@@ -513,7 +520,8 @@ jeu/equipage.py       astronautes : réserve, embarquement, sauvetage en orbite,
 jeu/contrats.py       contrats procéduraux : offres au hangar, primes d'appoint
 jeu/relais.py         communication : portées radio, liaison directe ou par relais
 jeu/bases.py          bases permanentes : déclarer un vaisseau posé comme base
-jeu/missions.py       les 34 missions et leurs conditions
+jeu/stations.py       stations orbitales : déclarer une station, transfert d'équipage, relève
+jeu/missions.py       les 36 missions et leurs conditions
 jeu/jalons.py         les jalons de la page Réussites
 jeu/album.py          l'album photo : captures des posés et amarrages (dossier album/)
 jeu/sauvegarde.py     sauvegarde JSON

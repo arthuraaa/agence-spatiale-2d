@@ -17,7 +17,7 @@ from math import hypot
 import pygame
 from .constantes import (ACCELERATIONS, BLANC, GRIS, GRIS_FONCE, CYAN, ORANGE, VERT, JAUNE,
                          BLEU_PLAN, BORD_PANNEAU)
-from .hud import Hud, infos_noeud, lignes_cible, lignes_amarrage
+from .hud import Hud, infos_noeud, lignes_cible, lignes_amarrage, qualificatifs
 from . import pilote as mod_pilote
 from . import relais as mod_relais
 from . import reglages
@@ -311,7 +311,7 @@ class HudTactile(Hud):
             lignes[-2:] = [(t("Vitesse au sol"), "%s m/s" % fmt_nombre(abs(a.vitesse_sol), 1)),
                            (t("Distance roulée"), fmt_distance(a.roulages.get(a.corps.nom, 0.0)))]
         panneau(surf, (MX, M, L_PANNEAU, H_INFOS))
-        texte(surf, a.nom + (" · " + t("Base") if a.base else ""), (MX + 10, M + 6), 17, BLANC, gras=True)
+        texte(surf, a.nom + qualificatifs(u, a), (MX + 10, M + 6), 17, BLANC, gras=True)
         texte(surf, "%s · %s" % (t(c.nom), u.situation(a)) + mod_relais.suffixe(u, a), (MX + 10, M + 29), 13, CYAN)
         yy = M + 50
         for nom, val in lignes:

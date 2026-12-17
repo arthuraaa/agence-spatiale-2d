@@ -86,6 +86,8 @@ class Univers:
         self.contrat_actif = None         # contrat procédural accepté (un seul à la fois)
         self.contrats_renouv = None       # échéance de renouvellement des offres (s de jeu)
         self.contrats_faits = []          # combinaisons accomplies [["type", "corps"]]
+        self.stations = set()            # noms des vaisseaux déclarés stations (jeu/stations.py)
+        self.releve = None               # relève d'équipage en cours {"station", "arrive", "parti"}
         self._chrono_prediction = 0.0
         self._chrono_lent = 0.0
         self._cache_abs = (None, {})
@@ -351,7 +353,7 @@ class Univers:
         if len(v.equipage) >= v.places():
             self.dire(t("Pas de place libre à bord"), ORANGE)
             return False
-        v.equipage.extend(s.equipage)
+        v.equipage = v.equipage + list(s.equipage)
         s.equipage = []
         prime = self.sauvetage.get("prime", 0)
         if not self.bac_a_sable:
