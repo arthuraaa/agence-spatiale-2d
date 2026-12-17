@@ -211,6 +211,51 @@ class MiseEnOrbite(Programme):
         return True
 
 
+class Capture(Programme):
+    """Arrivée trop rapide pour orbiter (trajectoire qui sortirait de la sphère d'influence) :
+    on freine, SAS RÉTRO et pleins gaz, jusqu'à ce que l'orbite se referme, puis on
+    circularise à l'apoapside par un nœud. À lancer dès l'entrée dans la sphère : le
+    freinage abaisse le périapside, il faut avoir de l'avance sur lui."""
+    nom = "capture"
+
+    def __init__(self):
+        self.circularisation = None       # sous-programme de circularisation (non sauvegardé)
+
+    def piloter(self, u, v):
+        c = v.corps
+        if self.circularisation is None:
+            o = v.orbite
+            if o is not None and o.elliptique and o.ra < c.soi:
+                v.gaz = 0.0                              # refermée : on laisse le vaisseau
+                if v.mode != "rails":                    # repasser sur rails
+                    return True
+                if not planifier_circularisation(u, v, silencieux=True):
+                    self._finir(u, v)
+                    return False
+                self.circularisation = ExecuterNoeud()
+            else:
+                u.accel = min(u.accel, 3)
+                v.sas = "retro"
+                v.gaz = 1.0 if abs(angle_pi(v.angle - (u.angle_sas(v) or v.angle))) < 0.3 else 0.0
+                self.etager_si_vide(u, v)
+                if poussee_max(v) <= 0.0 and v.delta_v() < 1.0:
+                    u.dire(t("Pilote : plus de carburant pour se mettre en orbite"),
+                           (255, 150, 60), 5)
+                    return False
+                return True
+        if not self.circularisation.piloter(u, v):
+            self._finir(u, v)
+            return False
+        return True
+
+    def _finir(self, u, v):
+        c = v.corps
+        o = v.orbite
+        ok = o is not None and o.elliptique and o.ra < c.soi and o.rp > c.R
+        u.dire(t("Pilote : en orbite !") if ok else t("Pilote : orbite incomplète"),
+               (120, 230, 140), 5)
+
+
 # =============================================================================
 # Assistant de manœuvres (pose un nœud ; « Exécuter » s'occupe du reste)
 # =============================================================================
@@ -1627,6 +1672,10 @@ def actions(u, v):
     if v.mode != "pose" and not getattr(c, "gazeux", False) and \
             sum(n * m.m.poussee for m, r, n in v.moteurs()) > 0:
         out.append((t("Atterrissage automatique"), lambda: u.lancer_pilote(Atterrissage())))
+    if o is not None and not o.degeneree and v.noeud is None and v.mode != "pose" \
+            and (not o.elliptique or o.ra >= c.soi) \
+            and sum(n * m.m.poussee for m, r, n in v.moteurs()) > 0:
+        out.append((t("Freiner et se mettre en orbite"), lambda: u.lancer_pilote(Capture())))
     if o is not None and not o.degeneree and v.noeud is None:
         out.append((t("Circulariser"), lambda: planifier_circularisation(u, v)))
     if o is not None and o.elliptique and v.noeud is None and c.parent is not None \
@@ -1736,7 +1785,7 @@ def programme_depuis_dict(donnees, u):
     """Reconstruit le programme sauvegardé ; None s'il est irrécupérable (classe
     inconnue, cible perdue) — pas de pilote du tout vaut mieux qu'un crash."""
     fabriques = {c.__name__: c for c in
-                 (ExecuterNoeud, MiseEnOrbite, Atterrissage, Amarrage, RendezVous)}
+                 (ExecuterNoeud, MiseEnOrbite, Capture, Atterrissage, Amarrage, RendezVous)}
     cls = fabriques.get(donnees.get("classe", ""))
     if cls is None:
         return None

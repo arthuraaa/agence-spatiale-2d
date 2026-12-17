@@ -8,7 +8,7 @@ vérifiés au même endroit, deux fois par seconde (univers._periodique).
 """
 from math import hypot
 from .constantes import NOM_STATION, CYAN
-from .missions import _drapeau, _pose_sur_terre_avec, _satellites
+from .missions import _drapeau, _pose_sur_terre_avec, _satellites, _drapeau_asteroide
 from . import relais as mod_relais
 from . import album
 from .textes import t
@@ -80,6 +80,7 @@ JALONS = [
     Jalon("recuperation", "jalon_recuperation_t",
           lambda u, v: reglages.STATS.get("recuperations", 0) >= 1),
     Jalon("premiere_station", "jalon_station_orbitale_t", lambda u, v: bool(u.stations)),
+    Jalon("premier_asteroide", "jalon_asteroide_t", _drapeau_asteroide("soi:")),
 ]
 
 

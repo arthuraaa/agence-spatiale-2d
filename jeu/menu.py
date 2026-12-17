@@ -160,8 +160,8 @@ class SceneMenu:
             c, r = i // lignes, i % lignes
             fait = j.ident in reglages.JALONS_FAITS
             texte(surf, ("✓ " if fait else "○ ") + t(j.titre),
-                  (x0 + c * (lb + 12), y0 + r * 26), 14, VERT if fait else GRIS, gras=fait)
-        b = Bouton((l // 2 - 90, y0 + lignes * 26 + 6, 180, 40), t("retour"),
+                  (x0 + c * (lb + 12), y0 + r * 24), 14, VERT if fait else GRIS, gras=fait)
+        b = Bouton((l // 2 - 90, y0 + lignes * 24 + 6, 180, 40), t("retour"),
                    lambda: setattr(self, "vue", "principal"), 16)
         b.dessiner(surf, souris)
         self.boutons = [b]

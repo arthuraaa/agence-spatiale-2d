@@ -70,7 +70,7 @@ jeu/relais.py           communication : portées radio, liaison directe ou par r
 jeu/bases.py            bases permanentes : déclarer un vaisseau posé comme base
 jeu/stations.py       stations orbitales : déclarer une station, transfert d'équipage, relève
 jeu/energie.py         énergie solaire : batterie, panneaux, nuit ; foreuse et relais en consomment
-jeu/missions.py         les 37 missions de la carrière
+jeu/missions.py         les 41 missions de la carrière
 jeu/tutoriel.py         moteur des tutoriels ET des scénarios (bulle, étapes, crash → Réessayer)
 jeu/scenarios.py        missions historiques (Spoutnik, Vostok, Apollo 11, Apollo 13)
 jeu/triche.py           photos de la partie (retour 30 s), plein, mise en orbite
@@ -159,8 +159,13 @@ compilé d'un APK « donneur » (ancien, non aligné sur 16 Ko) et `verifier_paq
   doigt), mis en forme par `tutoriel.formater`.
 - Missions : suivre les **pièces de commande** (leur `proprietaire`), pas les noms des
   vaisseaux, qui changent à chaque amarrage et séparation.
-- Page Réussites (menu.py) pleine : chaque nouveau jalon doit tenir en 3 colonnes dans
-  540 px (rangées de 26 px, titre ≤ 212 px de large en 4:3) — `test_reussites` surveille.
+- Page Réussites (menu.py) pleine : 31 jalons = onze rangées de 24 px, le maximum est 33
+  (trois colonnes dans 540 px) ; un titre de jalon doit faire ≤ 212 px de large en 4:3 —
+  `test_reussites` surveille.
+- Les astéroïdes (`ASTEROIDES` dans corps.py : « Éros », « Bénou », « Itokawa ») sont des
+  `Corps` enfants du Soleil avec `asteroide=True` : le moteur les traite comme des planètes
+  (sphère d'influence de 40 à 140 km) ; à l'arrivée, trop rapide pour orbiter, l'aide
+  `pilote.Capture` freine puis circularise.
 - L'équipage est porté par les pièces (`Piece.occupants`) : `Vaisseau.equipage` est une
   propriété calculée, dont le setter range une liste plate dans les pièces habitables. Ne
   jamais faire `v.equipage.extend(...)` (liste éphémère) : réaffecter (`v.equipage = v.equipage + …`).

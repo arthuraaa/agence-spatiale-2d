@@ -294,6 +294,15 @@ confidentialité).
   s'arrête et le relais se tait. Deux panneaux alimentent une foreuse en plein jour ; la pièce
   **Batterie** prolonge la nuit. La charge se partage à l'amarrage comme à la séparation.
   Mission *Forage de nuit*.
+- **Astéroïdes** : trois géocroiseurs — **Éros**, **Bénou** et **Itokawa** — tournent autour du
+  Soleil, à quelques semaines de vol de la Terre. Leurs orbites ne sont pas tracées : ce sont
+  des points près de l'orbite terrestre, nommés dès qu'on distingue la Terre — clique dessus
+  pour les cibler. Petits et presque sans pesanteur, leur sol est très riche : la foreuse y
+  extrait 8 à 10 kg/s. Le
+  pilote automatique sait y aller (*Transfert vers…*) et, à l'arrivée, **freiner pour se mettre
+  en orbite** (à lancer dès l'entrée dans la sphère d'influence). Jalon « Premier astéroïde »,
+  missions *Géocroiseur*, *Satellite d'Éros*, *Mine d'astéroïde* et *Pousseur d'astéroïde*
+  (une base déclarée, moteur à bord, posée sur un astéroïde).
 
 ## Commandes (clavier AZERTY)
 
@@ -529,7 +538,7 @@ jeu/relais.py         communication : portées radio, liaison directe ou par rel
 jeu/bases.py          bases permanentes : déclarer un vaisseau posé comme base
 jeu/stations.py       stations orbitales : déclarer une station, transfert d'équipage, relève
 jeu/energie.py         énergie solaire : batterie, panneaux, nuit ; foreuse et relais en consomment
-jeu/missions.py       les 37 missions et leurs conditions
+jeu/missions.py       les 41 missions et leurs conditions
 jeu/jalons.py         les jalons de la page Réussites
 jeu/album.py          l'album photo : captures des posés et amarrages (dossier album/)
 jeu/sauvegarde.py     sauvegarde JSON

@@ -1087,6 +1087,29 @@ TOUT = {
         "fr": "{nom} : batterie à plat — ajoute des panneaux solaires (et des batteries pour la nuit).",
         "en": "{nom}: battery dead — add solar panels (and batteries for the night)."},
     "Forage de nuit": {"fr": "Forage de nuit", "en": "Night drilling"},
+    "Freiner et se mettre en orbite": {"fr": "Freiner et se mettre en orbite",
+                                       "en": "Brake into orbit"},
+    "Pilote : plus de carburant pour se mettre en orbite": {
+        "fr": "Pilote : plus de carburant pour se mettre en orbite",
+        "en": "Pilot: not enough fuel to enter orbit"},
+    "jalon_asteroide_t": {"fr": "Premier astéroïde", "en": "First asteroid"},
+
+    # ---- Astéroïdes ----
+    "Géocroiseur": {"fr": "Géocroiseur", "en": "Near-Earth rock"},
+    "Entrer dans la sphère d'influence d'un astéroïde (Éros, Bénou ou Itokawa).": {
+        "fr": "Entrer dans la sphère d'influence d'un astéroïde (Éros, Bénou ou Itokawa).",
+        "en": "Enter the sphere of influence of an asteroid (Eros, Bennu or Itokawa)."},
+    "Satellite d'Éros": {"fr": "Satellite d'Éros", "en": "Eros orbiter"},
+    "Se mettre en orbite autour d'un astéroïde.": {
+        "fr": "Se mettre en orbite autour d'un astéroïde.", "en": "Orbit an asteroid."},
+    "Mine d'astéroïde": {"fr": "Mine d'astéroïde", "en": "Asteroid mine"},
+    "Extraire du carburant sur un astéroïde avec une foreuse.": {
+        "fr": "Extraire du carburant sur un astéroïde avec une foreuse.",
+        "en": "Extract fuel from an asteroid with a drill."},
+    "Pousseur d'astéroïde": {"fr": "Pousseur d'astéroïde", "en": "Asteroid pusher"},
+    "Laisser sur un astéroïde une base déclarée porteuse d'un moteur, prête à le dévier.": {
+        "fr": "Laisser sur un astéroïde une base déclarée porteuse d'un moteur, prête à le dévier.",
+        "en": "Leave a declared base with an engine on an asteroid, ready to nudge it."},
     "Extraire du carburant à l'ombre de la Lune (pense aux batteries).": {
         "fr": "Extraire du carburant à l'ombre de la Lune (pense aux batteries).",
         "en": "Extract fuel in the Moon's shadow (think of batteries)."},

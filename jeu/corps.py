@@ -20,8 +20,10 @@ class Corps:
     def __init__(self, nom, rayon, g, parent=None, a=0.0, phase=0.0,
                  couleur=(150, 150, 150), atmosphere=None, rotation=0.0,
                  gazeux=False, etoile=False, taches=(), anneaux=None,
-                 couleur_nuit=None, couleur_sol=None, pas_de_tir=False, forage=0.0):
+                 couleur_nuit=None, couleur_sol=None, pas_de_tir=False, forage=0.0,
+                 asteroide=False):
         self.nom = nom
+        self.asteroide = asteroide            # petit corps : pas d'orbite tracée, nom au zoom
         self.R = float(rayon)                 # rayon (m)
         self.g = g                            # gravité de surface (m/s²)
         self.mu = g * rayon * rayon           # paramètre gravitationnel (m³/s²)
@@ -182,6 +184,24 @@ def creer_systeme_solaire():
                    forage=2,
                    taches=[(1.0, 0.4, 0.35, (230, 220, 206))])
 
+
+    # Géocroiseurs : petits corps dont l'orbite croise celle de la Terre, sans jamais entrer
+    # dans sa sphère d'influence. Le moteur les traite comme des planètes naines (sphère
+    # d'influence de 40 à 140 km) ; leur sol est très riche en carburant (la foreuse y suffit).
+    eros = Corps("Éros", 4_000, 0.05, soleil, 1.12 * terre.a, 0.9, (152, 132, 112), forage=8,
+                 asteroide=True,
+                 taches=[(0.4, 0.5, 0.30, (120, 102, 86)), (2.6, 0.45, 0.24, (140, 120, 100))])
+    benou = Corps("Bénou", 2_000, 0.03, soleil, 0.88 * terre.a, 3.8, (92, 88, 84), forage=8,
+                  asteroide=True,
+                  taches=[(1.3, 0.5, 0.34, (68, 64, 60)), (4.2, 0.4, 0.22, (110, 104, 98))])
+    itokawa = Corps("Itokawa", 1_200, 0.02, soleil, 1.17 * terre.a, 5.3, (170, 158, 142),
+                    forage=10, asteroide=True,
+                    taches=[(0.8, 0.5, 0.28, (138, 126, 112))])
+
     liste = [soleil, mercure, venus, terre, lune, mars, jupiter, io, europe, ganymede,
-             callisto, saturne, titan, uranus, neptune, pluton]
+             callisto, saturne, titan, uranus, neptune, pluton, eros, benou, itokawa]
     return liste, {c.nom: c for c in liste}
+
+
+# Les géocroiseurs, dans l'ordre du système (missions, jalon, rendu).
+ASTEROIDES = ("Éros", "Bénou", "Itokawa")

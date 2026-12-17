@@ -5,6 +5,7 @@ Pour ajouter une mission : une ligne dans MISSIONS avec une fonction test(univer
 """
 from math import hypot
 from .constantes import NOM_STATION, VERT, CYAN
+from .corps import ASTEROIDES
 from .pieces import CATALOGUE
 from .textes import t
 from . import reglages
@@ -77,6 +78,17 @@ def _station_agrandie(u, v):
 def _relais(u, v):
     """Un relais de communication en orbite : satellite porteur d'antenne."""
     return any(mod_relais.est_relais(s) for s in u.vaisseaux)
+
+
+def _drapeau_asteroide(kind):
+    """Test de mission : un vaisseau quelconque porte le drapeau « kind + astéroïde »."""
+    return lambda u, v: any(kind + n in s.drapeaux for s in u.vaisseaux for n in ASTEROIDES)
+
+
+def _pousseur(u, v):
+    """Une base déclarée sur un astéroïde, avec un moteur pour le dévier."""
+    return any(s.base and s.corps is not None and s.corps.nom in ASTEROIDES
+               and sum(n for _, _, n in s.moteurs()) > 0 for s in u.vaisseaux)
 
 
 def _station_habitee(u, v):
@@ -154,6 +166,17 @@ MISSIONS = [
     Mission("forage_nuit", "Forage de nuit",
             "Extraire du carburant à l'ombre de la Lune (pense aux batteries).", 30_000,
             _drapeau("nuit:Lune")),
+    Mission("croiseur", "Géocroiseur",
+            "Entrer dans la sphère d'influence d'un astéroïde (Éros, Bénou ou Itokawa).",
+            30_000, _drapeau_asteroide("soi:")),
+    Mission("orbite_asteroide", "Satellite d'Éros", "Se mettre en orbite autour d'un astéroïde.",
+            40_000, _drapeau_asteroide("orbite:")),
+    Mission("minage", "Mine d'astéroïde",
+            "Extraire du carburant sur un astéroïde avec une foreuse.", 60_000,
+            _drapeau_asteroide("extraction:")),
+    Mission("pousseur", "Pousseur d'astéroïde",
+            "Laisser sur un astéroïde une base déclarée porteuse d'un moteur, prête à le dévier.",
+            80_000, _pousseur),
     Mission("mars_soi", "Cap sur Mars", "Entrer dans la sphère d'influence de Mars.", 40_000,
             _drapeau("soi:Mars")),
     Mission("mars_orbite", "Orbite martienne", "Se mettre en orbite autour de Mars.", 50_000,

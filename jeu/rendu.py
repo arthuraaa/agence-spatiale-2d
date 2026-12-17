@@ -856,8 +856,8 @@ def _dessiner_corps(surf, u, cam, c, fond):
     sx, sy = cam.vers_ecran(bx, by)
     rp = c.R * cam.zoom
     # orbite du corps autour de son parent (cachée quand le corps est gros à l'écran)
-    if c.parent is not None and rp < 40:
-        px, py = cam.vers_ecran(*u.position_corps(c.parent))
+    if c.parent is not None and rp < 40 and not c.asteroide:   # pas d'orbite pour les astéroïdes :
+        px, py = cam.vers_ecran(*u.position_corps(c.parent))  # trois cercles sur celui de la Terre
         ro = c.a * cam.zoom
         if ro > 12:
             cercle(surf, melange(NOIR, c.couleur, 0.35), px, py, ro)
@@ -865,7 +865,8 @@ def _dessiner_corps(surf, u, cam, c, fond):
     if sx + r_max < 0 or sx - r_max > L or sy + r_max < 0 or sy - r_max > H:
         return
     if rp < 2.0:
-        pygame.draw.circle(surf, c.couleur, (int(sx), int(sy)), 2 if c.parent and c.parent.parent else 3)
+        petit = (c.parent and c.parent.parent) or c.asteroide
+        pygame.draw.circle(surf, c.couleur, (int(sx), int(sy)), 2 if petit else 3)
     else:
         soleil_x, soleil_y = cam.direction_ecran(-bx, -by)        # direction du Soleil à l'écran
         if c.etoile:
@@ -955,7 +956,9 @@ def _dessiner_corps(surf, u, cam, c, fond):
     rs = c.soi * cam.zoom if c.soi < INFINI else 0
     if 40 < rs < 30000 and rp < 400:
         cercle(surf, melange(fond, c.couleur, 0.22), sx, sy, rs)
-    if rp < 90 and (c.parent is None or c.a * cam.zoom > 45):
+    # astéroïde : son nom vient dès que son écart à la Terre tient à l'écran (26 px)
+    ecart = abs(c.a - u.terre.a) * cam.zoom if c.asteroide else c.a * cam.zoom
+    if rp < 90 and (c.parent is None or ecart > (26 if c.asteroide else 45)):
         texte(surf, t(c.nom), (sx, sy + max(rp, 3) + 4), 13, melange(GRIS, c.couleur, 0.4), ancre="hc")
 
 
