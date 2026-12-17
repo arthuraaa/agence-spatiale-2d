@@ -81,6 +81,13 @@ COULEURS_TRAJECTOIRE = [CYAN, ORANGE, VERT, MAGENTA]
 BLEU_PLAN = (150, 160, 255)                       # trajectoire prévue après la manœuvre
 COULEURS_PLAN = [BLEU_PLAN, (120, 185, 245), (140, 215, 200), (190, 155, 255)]
 
+# --- Peinture de l'agence ----------------------------------------------------
+# Teintes proposées au hangar : les réservoirs et les drapeaux plantés les portent.
+PEINTURES = {"rouge": (205, 62, 52), "orange": (232, 132, 40), "jaune": (226, 188, 52),
+             "vert": (72, 172, 96), "bleu": (62, 116, 206), "violet": (142, 86, 196),
+             "noir": (52, 56, 66)}
+TEINTE_PEINTURE = 0.8             # part de la teinte dans la couleur d'origine du réservoir
+
 # --- Conduite au sol (rover) -------------------------------------------------
 ROULER_ACC = 2.5                  # accélération du rover (m/s²)
 ROULER_VMAX = 6.0                 # vitesse de croisière (m/s : promenade, pas la course)

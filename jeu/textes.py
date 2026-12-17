@@ -1045,6 +1045,17 @@ TOUT = {
     "jalon_base_t": {"fr": "Première base établie", "en": "First base established"},
     "jalon_recuperation_t": {"fr": "Premier étage récupéré", "en": "First stage recovered"},
 
+    # ---- Peinture de l'agence ----
+    "Peinture : {nom}": {"fr": "Peinture : {nom}", "en": "Paint: {nom}"},
+    "peinture_origine": {"fr": "Origine", "en": "Stock"},
+    "peinture_rouge": {"fr": "Rouge", "en": "Red"},
+    "peinture_orange": {"fr": "Orange", "en": "Orange"},
+    "peinture_jaune": {"fr": "Jaune", "en": "Yellow"},
+    "peinture_vert": {"fr": "Vert", "en": "Green"},
+    "peinture_bleu": {"fr": "Bleu", "en": "Blue"},
+    "peinture_violet": {"fr": "Violet", "en": "Purple"},
+    "peinture_noir": {"fr": "Noir", "en": "Black"},
+
     # ---- Équipage et sauvetage ----
     "Équipage": {"fr": "Équipage", "en": "Crew"},
     "Équipage : {n}/{total}": {"fr": "Équipage : {n}/{total}", "en": "Crew: {n}/{total}"},

@@ -277,6 +277,9 @@ confidentialité).
   **Récupérer les étages (n)** du hangar récupère tout en un clic (75 % du prix des
   pièces) — y compris les étages sans capsule, qu'on ne peut pas piloter. Jalon « Premier
   étage récupéré » et mission *Réutilisateur* (trois récupérations).
+- **Peinture de l'agence** : la pastille à côté du titre HANGAR fait tourner sept teintes,
+  puis la couleur d'origine. Les réservoirs de toutes les fusées et le fanion des drapeaux
+  plantés prennent la teinte ; le choix est gardé d'une partie à l'autre.
 
 ## Commandes (clavier AZERTY)
 
@@ -496,7 +499,7 @@ jeu/vaisseau.py       pile de pièces : masse, centre de masse, moteur actif, Δ
 jeu/trajectoire.py    prédiction : tronçons d'orbite, changements de sphère d'influence, rencontres
 jeu/manoeuvre.py      nœuds de manœuvre : impulsion planifiée et trajectoire obtenue
 jeu/pilote.py         aides : pilote auto, circularisation, transferts, rendez-vous, amarrage
-jeu/reglages.py       réglages gardés d'une partie à l'autre (aides, son, tutoriels faits, langue)
+jeu/reglages.py       réglages gardés d'une partie à l'autre (aides, son, tutoriels faits, langue, peinture)
 jeu/textes.py         textes du jeu en deux langues (fr/en), choisis dans les options
 jeu/sons.py           sons fabriqués par le code (boucles et bruitages), cache .wav
 jeu/musique.py        musique d'ambiance composée en direct selon l'humeur du moment

@@ -2,6 +2,7 @@
 """Réglages du joueur, gardés d'une partie à l'autre (fichier reglages.json, à côté de la sauvegarde)."""
 import json
 import os
+from .constantes import PEINTURES
 
 AIDES = True          # aides au pilotage : pilote automatique, assistants, atterrissage, docking
 SON = "tout"          # "tout", "sans_musique", "effets" (bruitages seuls) ou "aucun"
@@ -10,6 +11,7 @@ TRICHE = True         # la triche est proposée en vol (menu Options)
 LANGUE = ""           # "fr", "en", ou "" = langue du système (jeu/textes.py)
 JALONS_FAITS = []     # identifiants des jalons obtenus (jeu/jalons.py), gardés d'une partie à l'autre
 STATS = {}            # compteurs de carrière : lancements, etages, crashs, amarrages, poses
+PEINTURE = ""         # teinte de l'agence (clé de constantes.PEINTURES), "" = couleur d'origine des pièces
 NOMS_SON = {"tout": "tout", "sans_musique": "sans musique", "effets": "effets seuls", "aucun": "coupé"}
 
 
@@ -19,7 +21,7 @@ def _chemin():
 
 
 def charger():
-    global AIDES, SON, TUTOS_FAITS, TRICHE, LANGUE, JALONS_FAITS, STATS
+    global AIDES, SON, TUTOS_FAITS, TRICHE, LANGUE, JALONS_FAITS, STATS, PEINTURE
     try:
         with open(_chemin(), encoding="utf-8") as f:
             d = json.load(f)
@@ -41,6 +43,8 @@ def charger():
     STATS = {k: int(v) for k, v in stats.items()
              if isinstance(k, str) and isinstance(v, int) and not isinstance(v, bool)} \
         if isinstance(stats, dict) else {}
+    peinture = d.get("peinture", "")
+    PEINTURE = peinture if isinstance(peinture, str) and peinture in PEINTURES else ""
 
 
 def _ecrire():
@@ -49,7 +53,8 @@ def _ecrire():
         tmp = _chemin() + ".tmp"
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump({"aides": AIDES, "son": SON, "tutos": TUTOS_FAITS, "triche": TRICHE,
-                       "langue": LANGUE, "jalons": JALONS_FAITS, "stats": STATS}, f)
+                       "langue": LANGUE, "jalons": JALONS_FAITS, "stats": STATS,
+                       "peinture": PEINTURE}, f)
         os.replace(tmp, _chemin())
     except OSError:
         pass
@@ -90,6 +95,14 @@ def stat(cle, n=1):
 def basculer_triche():
     global TRICHE
     TRICHE = not TRICHE
+    _ecrire()
+
+
+def changer_peinture():
+    """Fait tourner la teinte de l'agence : origine, puis chaque couleur de la palette."""
+    global PEINTURE
+    ordre = [""] + list(PEINTURES)
+    PEINTURE = ordre[(ordre.index(PEINTURE) + 1) % len(ordre)]
     _ecrire()
 
 

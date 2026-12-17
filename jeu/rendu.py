@@ -14,8 +14,9 @@ from pygame import gfxdraw
 from .constantes import (MIROIR_X, ZOOM_MIN, ZOOM_MAX, RAYON_GRAND_CERCLE, LONGITUDE_PAS_DE_TIR,
                          NOIR, BLANC, GRIS, CYAN, ORANGE, VERT, ROUGE, JAUNE, MAGENTA,
                          COULEURS_TRAJECTOIRE, COULEURS_PLAN, BLEU_PLAN, NOEUD_RAYON_POIGNEE,
-                         TEX_PLANETE, TEX_RMAX)
+                         TEX_PLANETE, TEX_RMAX, PEINTURES, TEINTE_PEINTURE)
 from . import manoeuvre as mod_manoeuvre
+from . import reglages
 from .orbite import TAU, INFINI, angle_pi
 from .corps import Corps
 from .textes import t
@@ -275,10 +276,36 @@ def _rect(x0, y0, x1, y1):
     return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
 
 
+def _rect(x0, y0, x1, y1):
+    return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+
+
+_teintees = {}                  # clé de réservoir -> couleur de son corps, teintée par la peinture
+_teinte_courante = None         # peinture dont _teintees est issue (le cache suit le réglage)
+
+
+def couleur_peinture(m):
+    """Couleur du corps d'un réservoir : la peinture de l'agence recouvre sa couleur d'origine."""
+    if not reglages.PEINTURE:
+        return m.couleur
+    global _teinte_courante
+    if _teinte_courante != reglages.PEINTURE:
+        _teintees.clear()
+        _teinte_courante = reglages.PEINTURE
+    if m.cle not in _teintees:
+        _teintees[m.cle] = melange(m.couleur, PEINTURES[reglages.PEINTURE], TEINTE_PEINTURE)
+    return _teintees[m.cle]
+
+
+def couleur_fanion():
+    """Couleur du fanion des drapeaux plantés : la peinture de l'agence (rouge sans peinture)."""
+    return PEINTURES.get(reglages.PEINTURE, (215, 40, 35))
+
+
 def formes_piece(p, l, h):
     """Polygones d'une pièce en coordonnées locales (x latéral, y de 0 en bas à h en haut)."""
     f = p.m.forme
-    c = p.m.couleur
+    c = couleur_peinture(p.m) if p.m.categorie == "Réservoirs" else p.m.couleur
     d = l / 2
     if f == "radial":                     # dessiné à part : les attaches entre cœur et booster
         return []
@@ -1041,7 +1068,7 @@ def _drapeaux_sol(surf, u, cam):
             return ox + (ex * e + hx * h) * z, oy + (ey * e + hy * h) * z
 
         pygame.draw.line(surf, (200, 204, 214), P(0, 0), P(0, 2.5))
-        pygame.draw.polygon(surf, (215, 40, 35), [P(0, 2.5), P(1.4, 2.15), P(0, 1.8)])
+        pygame.draw.polygon(surf, couleur_fanion(), [P(0, 2.5), P(1.4, 2.15), P(0, 1.8)])
 
 
 def _anomalies_troncon(tr, t, n, dense):

@@ -73,7 +73,7 @@ jeu/tutoriel.py         moteur des tutoriels ET des scénarios (bulle, étapes, 
 jeu/scenarios.py        missions historiques (Spoutnik, Vostok, Apollo 11, Apollo 13)
 jeu/triche.py           photos de la partie (retour 30 s), plein, mise en orbite
 jeu/sons.py, musique.py sons et musique fabriqués par le code (aucun fichier audio)
-jeu/reglages.py         réglages du joueur (reglages.json) : aides, son, triche, tutos faits, langue
+jeu/reglages.py         réglages du joueur (reglages.json) : aides, son, triche, tutos faits, langue, peinture
 jeu/textes.py           textes du jeu en deux langues (fr/en) ; t("cle") choisit la langue active
 jeu/sauvegarde.py       sauvegarde JSON ; chemin_sauvegarde() = dossier où écrire
 jeu/plateforme.py       PC ou Android (sur_android()), mode tactile, taille logique de l'écran

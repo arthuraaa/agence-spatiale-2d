@@ -9,11 +9,11 @@ from .constantes import BLANC, GRIS, GRIS_FONCE, CYAN, ORANGE, VERT, ROUGE, JAUN
 from .pieces import CATALOGUE, CATEGORIES, MODELES, Piece
 from .vaisseau import (Vaisseau, orienter_ports, statistiques_etages, indice_moteur, pieces_depuis_plan,
                        toutes_les_cles, prix_plan, copie_plan, moteur_et_reservoirs, est_paire_boosters)
-from .rendu import dessiner_pile, formes_piece
+from .rendu import dessiner_pile, formes_piece, couleur_fanion
 from .interface import (texte, texte_multiligne, panneau, Bouton, fmt_nombre, fmt_masse,
                         fmt_duree, police)
 from .tactile import Doigts
-from . import sons, plateforme
+from . import sons, plateforme, reglages
 from . import equipage as mod_equipage
 from . import contrats as mod_contrats
 from .constantes import RECRUTEMENT_PRIX
@@ -497,6 +497,15 @@ class SceneHangar:
         x = l - self.ld
         panneau(surf, (x, 0, self.ld, h), alpha=255, bord=False)
         texte(surf, t("HANGAR"), (x + 16, 12), 17, BLANC, gras=True)
+        # peinture de l'agence : la pastille fait tourner les teintes (réservoirs et drapeaux)
+        px = x + 16 + police(17).size(t("HANGAR"))[0] + 14
+        pastille = Bouton((px, 9, 24, 24), "", self.changer_peinture, 12)
+        pastille.dessiner(surf, pygame.mouse.get_pos())
+        pygame.draw.rect(surf, couleur_fanion() if reglages.PEINTURE else (150, 154, 166),
+                         (px + 5, 14, 14, 14), border_radius=3)
+        if self.ld >= 330:                           # le nom de la teinte, si la place le permet
+            texte(surf, t("peinture_" + (reglages.PEINTURE or "origine")), (px + 30, 14), 11, GRIS)
+        self.boutons.append(pastille)
         if not self.u.bac_a_sable:
             texte(surf, t("Fonds : {v}", v=fmt_nombre(self.u.fonds)), (l - 14, 15), 14, JAUNE, ancre="hd")
         else:
@@ -676,6 +685,12 @@ class SceneHangar:
             self.message = None
         else:
             self.message = t("Aucun astronaute disponible")
+
+    def changer_peinture(self):
+        """Teinte de l'agence suivante ; le nom s'affiche en message (la pastille n'a pas de libellé
+        sur un écran étroit)."""
+        reglages.changer_peinture()
+        self.message = t("Peinture : {nom}", nom=t("peinture_" + (reglages.PEINTURE or "origine")))
 
     def tout_recuperer(self):
         """Récupère d'un coup tous les vaisseaux posés sur la Terre ; bilan dans le message."""
