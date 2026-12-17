@@ -7,6 +7,7 @@ from math import hypot
 from .constantes import NOM_STATION, VERT, CYAN
 from .pieces import CATALOGUE
 from .textes import t
+from . import reglages
 from . import relais as mod_relais
 
 
@@ -112,6 +113,8 @@ MISSIONS = [
             8_000, _rendez_vous),
     Mission("amarrage", "Amarrage", "S'amarrer à la Station Alpha.", 15_000,
             _drapeau("amarre:" + NOM_STATION)),
+    Mission("reutilisateur", "Réutilisateur", "Récupérer trois étages retombés sur Terre.",
+            15_000, lambda u, v: reglages.STATS.get("recuperations", 0) >= 3),
     Mission("module", "Agrandir la station", "Ajouter un module habitat à la Station Alpha.",
             20_000, _station_agrandie),
     Mission("geo", "Géostationnaire", "Un satellite dont la période égale le jour terrestre (2 h 24).",

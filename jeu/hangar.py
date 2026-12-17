@@ -580,6 +580,12 @@ class SceneHangar:
         by -= petit + 6
         self.boutons.append(Bouton((x + 14, by, self.ld - 28, petit), lib_recruter,
                                    self.recruter, 15, actif=actif_recruter))
+        # les étages retombés sur la Terre peuvent être revendus d'un seul clic
+        nb_rebuts = sum(1 for s in self.u.vaisseaux if self.u.peut_recuperer(s))
+        if nb_rebuts:
+            by -= petit + 6
+            self.boutons.append(Bouton((x + 14, by, self.ld - 28, petit),
+                                       t("tout_recuperer", n=nb_rebuts), self.tout_recuperer, 15))
         by -= petit + 6
         self.boutons.append(Bouton((x + 14, by, self.ld - 28, petit),
                                    t("Suivi des vols") if self.tactile else t("Suivi des vols (Échap)"),
@@ -670,6 +676,16 @@ class SceneHangar:
             self.message = None
         else:
             self.message = t("Aucun astronaute disponible")
+
+    def tout_recuperer(self):
+        """Récupère d'un coup tous les vaisseaux posés sur la Terre ; bilan dans le message."""
+        n, total = self.u.tout_recuperer()
+        if not n:
+            self.message = None
+        elif total:
+            self.message = t("recuperation_tous", n=n, gain=fmt_nombre(total))
+        else:
+            self.message = t("recuperation_tous_nu", n=n)          # bac à sable : rien à rembourser
 
 
 def dessiner_libelles_modeles(scene, surf):

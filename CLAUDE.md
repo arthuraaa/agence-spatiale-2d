@@ -68,7 +68,7 @@ jeu/equipage.py         réserve d'astronautes, embarquement, sauvetage en orbit
 jeu/contrats.py         contrats procéduraux : offres au hangar, primes d'appoint
 jeu/relais.py           communication : portées radio, liaison directe ou par relais
 jeu/bases.py            bases permanentes : déclarer un vaisseau posé comme base
-jeu/missions.py         les 33 missions de la carrière
+jeu/missions.py         les 34 missions de la carrière
 jeu/tutoriel.py         moteur des tutoriels ET des scénarios (bulle, étapes, crash → Réessayer)
 jeu/scenarios.py        missions historiques (Spoutnik, Vostok, Apollo 11, Apollo 13)
 jeu/triche.py           photos de la partie (retour 30 s), plein, mise en orbite
@@ -139,7 +139,7 @@ compilé d'un APK « donneur » (ancien, non aligné sur 16 Ko) et `verifier_paq
 
 ## Tests
 
-- `python tests/tout.py` : environ 20 fichiers, 3 minutes, sans écran ni son (SDL « dummy »).
+- `python tests/tout.py` : environ 45 fichiers, 7 minutes, sans écran ni son (SDL « dummy »).
 - Les tutoriels (`test_tutoriel`) et les missions historiques (`test_scenarios`) sont
   **joués jusqu'au bout** par des joueurs scriptés : si tu touches à la physique, au SAS ou
   aux pilotes, relance-les.

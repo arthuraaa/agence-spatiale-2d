@@ -414,6 +414,11 @@ TOUT = {
     "base_creee": {
         "fr": "{nom} est devenue une base sur {corps}.",
         "en": "{nom} is now a base on {corps}."},
+    "tout_recuperer": {"fr": "Récupérer les étages ({n})", "en": "Recover stages ({n})"},
+    "recuperation_tous": {"fr": "{n} étage(s) récupéré(s)  (+{gain})",
+                          "en": "{n} stage(s) recovered  (+{gain})"},
+    "recuperation_tous_nu": {"fr": "{n} étage(s) récupéré(s)",
+                             "en": "{n} stage(s) recovered"},
     "Perte de signal : aucun relais": {"fr": "Perte de signal : aucun relais (antenne ?)",
                                        "en": "Signal lost: no relay (antenna?)"},
     "Vitesse au sol": {"fr": "Vitesse au sol", "en": "Ground speed"},
@@ -750,6 +755,10 @@ TOUT = {
     "Devenir une base sur trois corps différents hors de la Terre.": {
         "fr": "Devenir une base sur trois corps différents hors de la Terre.",
         "en": "Set up bases on three different worlds off Earth."},
+    "Réutilisateur": {"fr": "Réutilisateur", "en": "Reuse it or lose it"},
+    "Récupérer trois étages retombés sur Terre.": {
+        "fr": "Récupérer trois étages retombés sur Terre.",
+        "en": "Recover three stages that fell back to Earth."},
     "Atteindre Jupiter.": {"fr": "Atteindre Jupiter.", "en": "Reach Jupiter."},
     "Titan": {"fr": "Titan", "en": "Titan"},
     "Se poser sur Titan (pense au parachute !).": {"fr": "Se poser sur Titan (pense au parachute !).", "en": "Land on Titan (remember the parachute!)"},
@@ -1034,6 +1043,7 @@ TOUT = {
     "jalon_sauvetage_t": {"fr": "Secouriste de l'espace", "en": "Space rescuer"},
     "jalon_relais_t": {"fr": "Premier relais en orbite", "en": "First relay in orbit"},
     "jalon_base_t": {"fr": "Première base établie", "en": "First base established"},
+    "jalon_recuperation_t": {"fr": "Premier étage récupéré", "en": "First stage recovered"},
 
     # ---- Équipage et sauvetage ----
     "Équipage": {"fr": "Équipage", "en": "Crew"},

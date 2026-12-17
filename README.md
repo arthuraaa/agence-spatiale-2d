@@ -271,8 +271,12 @@ confidentialité).
   **base** (menu pause du vol → *Fondre en base*). Il est alors affiché « · Base » sur
   son tableau de bord, compte pour la carrière et, s'il porte une antenne, **relaie les
   sondes** depuis le sol : une sonde nue près de Jupiter est pilotable grâce à une base
-  sur Europe. Jalon « Première base hors de la Terre » et mission *Trois foyers* (des
+  sur Europe. Jalon « Première base établie » et mission *Trois foyers* (des
   bases sur trois corps différents).
+- **Récupération des étages** : ce qui retombe posé sur la Terre se revend. Le bouton
+  **Récupérer les étages (n)** du hangar récupère tout en un clic (75 % du prix des
+  pièces) — y compris les étages sans capsule, qu'on ne peut pas piloter. Jalon « Premier
+  étage récupéré » et mission *Réutilisateur* (trois récupérations).
 
 ## Commandes (clavier AZERTY)
 
@@ -506,7 +510,7 @@ jeu/equipage.py       astronautes : réserve, embarquement, sauvetage en orbite,
 jeu/contrats.py       contrats procéduraux : offres au hangar, primes d'appoint
 jeu/relais.py         communication : portées radio, liaison directe ou par relais
 jeu/bases.py          bases permanentes : déclarer un vaisseau posé comme base
-jeu/missions.py       les 33 missions et leurs conditions
+jeu/missions.py       les 34 missions et leurs conditions
 jeu/jalons.py         les jalons de la page Réussites
 jeu/album.py          l'album photo : captures des posés et amarrages (dossier album/)
 jeu/sauvegarde.py     sauvegarde JSON

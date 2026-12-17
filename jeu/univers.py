@@ -258,7 +258,24 @@ class Univers:
         self._retirer(v)
         if not silencieux:
             self.dire(t("{nom} récupéré (+{gain})", nom=v.nom, gain=gain), VERT)
+            self.stat("recuperations")
         return True
+
+    def tout_recuperer(self):
+        """Récupère tous les vaisseaux posés sur la Terre (étages retombés, capsules...).
+        Retourne (nombre récupérés, fonds ajoutés) ; les bases hors Terre ne bougent pas.
+        C'est le hangar qui affiche le bilan (self.message), pas un message de vol."""
+        n = total = 0
+        for v in [s for s in self.vaisseaux if self.peut_recuperer(s)]:
+            gain = int(v.prix() * TAUX_RECUPERATION)
+            if not self.bac_a_sable:
+                self.fonds += gain
+                total += gain
+            self.stat("recuperations")
+            mod_equipage.rendre(self, v)
+            self._retirer(v)
+            n += 1
+        return n, total
 
     def _retirer(self, v):
         if v in self.vaisseaux:
