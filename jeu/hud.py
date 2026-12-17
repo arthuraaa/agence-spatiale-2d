@@ -10,6 +10,7 @@ from . import equipage as mod_equipage
 from . import contrats as mod_contrats
 from . import relais as mod_relais
 from . import stations as mod_stations
+from . import energie as mod_energie
 from . import reglages
 from .corps import Corps
 from .orbite import INFINI
@@ -219,8 +220,11 @@ class Hud:
                   (t("Vit. verticale"), fmt_vitesse(v_vert))]
         if a.places():
             lignes.append((t("Équipage"), "%d/%d" % (len(a.equipage), a.places())))
-        if a.foreuse()[0] > 0.0:                      # foreuse en train de mordre le sol
-            lignes.append((t("Foreuse"), "+%s kg/s" % fmt_nombre(a.foreuse()[0], 1)))
+        foreuse = mod_energie.ligne_foreuse(a)       # foreuse en train de mordre le sol
+        if foreuse is not None:
+            lignes.append(foreuse)
+        elif mod_energie.surveille(a):              # panneaux, batteries ou relais : le panneau est
+            lignes[2] = (t("Énergie"), mod_energie.pourcentage(a))     # plein, la batterie remplace
         if a.roues() and a.mode == "pose":            # le rover roule : vitesse et distance
             lignes.append((t("Vitesse au sol"), "%s m/s" % fmt_nombre(abs(a.vitesse_sol), 1)))
             lignes.append((t("Distance roulée"), fmt_distance(a.roulages.get(a.corps.nom, 0.0))))

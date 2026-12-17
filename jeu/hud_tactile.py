@@ -20,6 +20,7 @@ from .constantes import (ACCELERATIONS, BLANC, GRIS, GRIS_FONCE, CYAN, ORANGE, V
 from .hud import Hud, infos_noeud, lignes_cible, lignes_amarrage, qualificatifs
 from . import pilote as mod_pilote
 from . import relais as mod_relais
+from . import energie as mod_energie
 from . import reglages
 from .interface import texte, panneau, Bouton, fmt_distance, fmt_vitesse, fmt_date, fmt_nombre
 from .missions import mission_suggeree
@@ -304,12 +305,14 @@ class HudTactile(Hud):
                   (t("Vit. verticale"), fmt_vitesse(v_vert)),
                   (t("Apoapside"), (fmt_distance(o.ra - c.R) if o.elliptique else t("évasion")) if valide else "—"),
                   (t("Périapside"), fmt_distance(o.rp - c.R) if valide else "—")]
-        if a.foreuse()[0] > 0.0:                      # posé au sol : la foreuse remplace les apo/péri « — »
-            lignes[-2:] = [(t("Foreuse"), "+%s kg/s" % fmt_nombre(a.foreuse()[0], 1)),
-                           (t("Reste à forer"), "%s kg" % fmt_nombre(a.foreuse()[1]))]
+        foreuse = mod_energie.ligne_foreuse(a, court=True)   # posé : la foreuse remplace les « — »
+        if foreuse is not None:
+            lignes[-2:] = [foreuse, (t("Reste à forer"), "%s kg" % fmt_nombre(a.foreuse()[1]))]
         elif a.roues() and a.mode == "pose":          # le rover roule : vitesse et distance au sol
             lignes[-2:] = [(t("Vitesse au sol"), "%s m/s" % fmt_nombre(abs(a.vitesse_sol), 1)),
                            (t("Distance roulée"), fmt_distance(a.roulages.get(a.corps.nom, 0.0)))]
+        if mod_energie.surveille(a):                  # le panneau est plein : la batterie remplace
+            lignes[2] = (t("Énergie"), mod_energie.pourcentage(a))    # la vitesse verticale
         panneau(surf, (MX, M, L_PANNEAU, H_INFOS))
         texte(surf, a.nom + qualificatifs(u, a), (MX + 10, M + 6), 17, BLANC, gras=True)
         texte(surf, "%s · %s" % (t(c.nom), u.situation(a)) + mod_relais.suffixe(u, a), (MX + 10, M + 29), 13, CYAN)

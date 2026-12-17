@@ -88,6 +88,16 @@ PEINTURES = {"rouge": (205, 62, 52), "orange": (232, 132, 40), "jaune": (226, 18
              "noir": (52, 56, 66)}
 TEINTE_PEINTURE = 0.8             # part de la teinte dans la couleur d'origine du réservoir
 
+# --- Énergie solaire ---------------------------------------------------------
+# Chaque vaisseau a une batterie (en unités), chargée par ses panneaux solaires et, posé sur
+# Terre, par le réseau du pas de tir. La foreuse et les vaisseaux radio non habités en tirent.
+ENERGIE_CAPACITE = 600.0          # batterie intégrée : vingt minutes de forage sans soleil
+ENERGIE_PANNEAU = 1.0             # production d'une pièce « panneaux » en plein Soleil (u/s)
+ENERGIE_FLUX_MIN = 0.03           # plancher de flux solaire au loin : les panneaux faiblissent, sans mourir
+ENERGIE_FORAGE = 0.5              # foreuse en marche (u/s)
+ENERGIE_RELAIS = {"antenne": 0.05, "parabole": 0.2}   # radio d'un vaisseau non habité (u/s)
+ENERGIE_SECTEUR = 20.0            # posé sur la Terre : raccordé au réseau (u/s)
+
 # --- Conduite au sol (rover) -------------------------------------------------
 ROULER_ACC = 2.5                  # accélération du rover (m/s²)
 ROULER_VMAX = 6.0                 # vitesse de croisière (m/s : promenade, pas la course)

@@ -363,6 +363,13 @@ def formes_piece(p, l, h):
                 ((90, 130, 200), _rect(-d, h * .47, d, h * .53)),
                 ((40, 72, 116), _rect(-0.3, h * .18, 0.3, h * .28)),
                 ((40, 72, 116), _rect(-0.3, h * .68, 0.3, h * .78))]
+    if f == "batterie":
+        return [(c, _rect(-d, 0, d, h)),                              # caisse
+                ((58, 60, 68), _rect(-d, h * .1, d, h * .16)),        # nervures
+                ((58, 60, 68), _rect(-d, h * .84, d, h * .9)),
+                ((230, 200, 60), _rect(-l * .28, h * .3, l * .28, h * .7)),   # étiquette
+                ((58, 60, 68), _rect(-l * .2, h * .47, l * .2, h * .53)),     # le « − »
+                ((58, 60, 68), _rect(-0.03, h * .35, 0.03, h * .65))]        # le « + »
     if f == "foreuse":
         return [(c, _rect(-d, h * .45, d, h)),                       # caisse et mécanique
                 ((150, 154, 166), _rect(-d, h * .82, d, h)),         # bandeau

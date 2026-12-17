@@ -30,6 +30,7 @@ from . import plateforme, reglages
 from . import missions as mod_missions
 from . import jalons
 from . import equipage as mod_equipage
+from . import energie as mod_energie
 from . import contrats as mod_contrats
 from . import relais as mod_relais
 from .textes import t
@@ -461,6 +462,7 @@ class Univers:
         porteur = v.piece_au_chemin(chemin)
         pile = porteur.laterales
         pieces = pile[1:]
+        charge = v.energie                         # l'énergie se partage à la séparation
         m_a = sum(q.masse() for q in pieces)
         y_a = 0.0
         for br in g.laterales:
@@ -507,6 +509,7 @@ class Univers:
             nouveau.nom = self.nom_unique(t("Débris de {nom}", nom=v.nom))
         else:
             nouveau.nom = self.nom_unique(nouveau.proprietaire_majoritaire())
+        mod_energie.partager(v, nouveau, charge)
         self.vaisseaux.append(nouveau)
         return nouveau
 
@@ -723,9 +726,18 @@ class Univers:
         a = self.actif                             # conduite au sol : le rover posé actif
         if a is not None and a.mode == "pose" and not a.detruit and a.roues():
             self._rouler(a, dt)
+        for v in self.vaisseaux:                  # énergie : panneaux, batterie, nuit — par pas,
+            if not v.detruit:                     # l'ensoleillement ne se recalcule pas à chaque cran
+                v.energie_cumul += dt
+                if v.energie_cumul >= mod_energie.PAS:
+                    mod_energie.avancer(self, v, v.energie_cumul)
+                    v.energie_cumul = 0.0
         for v in self.vaisseaux:                  # extraction au sol : vaisseaux posés
-            if v.mode == "pose" and not v.detruit:
+            if v.mode == "pose" and not v.detruit and v.foreuse()[0] > 0.0 \
+                    and mod_energie.foreuse_alimentee(self, v):
                 v.forer(dt)
+                if mod_energie.ensoleillement(self, v) <= 0.0:
+                    v.drapeaux.add("nuit:" + v.corps.nom)    # forage de nuit (mission)
         self._periodique(dt_reel)
         if self.triche.get("carburant") and self.actif is not None:
             from .triche import faire_le_plein        # triche : réservoirs toujours pleins
@@ -1201,6 +1213,7 @@ class Univers:
         g = v.geometrie()
         x, y, vx, vy = self.etat(v)
         mode_avant = v.mode
+        charge = v.energie                         # l'énergie se partage à la séparation
 
         def centre(a, b):
             # masse et centre de la tranche, boosters latéraux compris (comme geometrie()) ;
@@ -1252,6 +1265,7 @@ class Univers:
             nouveau.nom = self.nom_unique(t("Débris de {nom}", nom=v.nom))
         else:
             nouveau.nom = self.nom_unique(nouveau.proprietaire_majoritaire())
+        mod_energie.partager(v, nouveau, charge)
         self.vaisseaux.append(nouveau)
         return nouveau
 
@@ -1331,6 +1345,7 @@ class Univers:
         etait_actif = self.actif is annexe
         self._retirer(annexe)
         annexe.detruit = True
+        mod_energie.fusionner(recepteur, annexe)  # la charge de l'annexe rejoint la nôtre
         if etait_actif:
             self.actif = recepteur                # on garde le contrôle du vaisseau qui reste
         self._vers_physique(recepteur, etat)

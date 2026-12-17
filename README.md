@@ -287,6 +287,13 @@ confidentialité).
   à l'autre — chacun est porté par sa capsule ou son module habitat. Une **relève** (un
   astronaute entre dans la station pendant qu'un autre en sort) compte pour la carrière :
   jalon « Première station orbitale », missions *Station habitée* et *Relève*.
+- **Énergie solaire** : chaque vaisseau a une **batterie**, chargée par des **panneaux
+  solaires** (davantage près du Soleil, plus du tout dans l'ombre d'un corps : la nuit et les
+  éclipses) et, posé sur la Terre, par le réseau du pas de tir. La **foreuse** et la radio des
+  sondes porteuses d'une antenne (les relais) en consomment : batterie à plat, la foreuse
+  s'arrête et le relais se tait. Deux panneaux alimentent une foreuse en plein jour ; la pièce
+  **Batterie** prolonge la nuit. La charge se partage à l'amarrage comme à la séparation.
+  Mission *Forage de nuit*.
 
 ## Commandes (clavier AZERTY)
 
@@ -521,7 +528,8 @@ jeu/contrats.py       contrats procéduraux : offres au hangar, primes d'appoint
 jeu/relais.py         communication : portées radio, liaison directe ou par relais
 jeu/bases.py          bases permanentes : déclarer un vaisseau posé comme base
 jeu/stations.py       stations orbitales : déclarer une station, transfert d'équipage, relève
-jeu/missions.py       les 36 missions et leurs conditions
+jeu/energie.py         énergie solaire : batterie, panneaux, nuit ; foreuse et relais en consomment
+jeu/missions.py       les 37 missions et leurs conditions
 jeu/jalons.py         les jalons de la page Réussites
 jeu/album.py          l'album photo : captures des posés et amarrages (dossier album/)
 jeu/sauvegarde.py     sauvegarde JSON

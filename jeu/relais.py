@@ -37,8 +37,8 @@ def etat(u, v):
     if hypot(x - xt, y - yt) <= p:
         return "direct"
     for r in u.vaisseaux:                     # sinon, un relais porteur d'antenne ?
-        if r is v or r.detruit or portee(r) <= p:
-            continue                          # une portée inférieure ou égale n'apporte rien
+        if r is v or r.detruit or portee(r) <= p or r.energie <= 0.0:
+            continue                          # portée inutile, ou batterie à plat (voir energie.py)
         au_sol = r.mode == "pose" and r.base and r.corps is not None \
             and r.corps.nom != "Terre"        # une base déclarée relaie depuis le sol
         if not (au_sol or (r.mode == "rails" and r.orbite.elliptique

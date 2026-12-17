@@ -8,6 +8,7 @@ from .corps import Corps
 from .manoeuvre import Manoeuvre
 from . import pilote as mod_pilote
 from . import equipage as mod_equipage
+from . import energie as mod_energie
 
 _DOSSIER_JEU = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -35,6 +36,7 @@ def vaisseau_vers_dict(u, v):
         "separe_de": next((i for i, w in enumerate(u.vaisseaux) if w.id == v.separe_de), None),
         "equipage": list(v.equipage),
         "base": v.base,
+        "energie": v.energie,
     }
 
 
@@ -104,6 +106,8 @@ def dict_vers_univers(d):
             # vieille sauvegarde : une liste plate, que l'on range dans les pièces habitables
             v.equipage = list(dv.get("equipage", []))
         v.base = dv.get("base", False)          # vieilles sauvegardes : aucun vaisseau n'était une base
+        v.energie = min(mod_energie.capacite(v),           # vieilles sauvegardes : batterie pleine
+                        max(0.0, dv.get("energie", mod_energie.capacite(v))))
         v.vitesse_sol = dv.get("vitesse_sol", 0.0)
         v.roulages = dict(dv.get("roulages", {}))
         if dv.get("noeud"):

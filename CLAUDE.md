@@ -69,7 +69,8 @@ jeu/contrats.py         contrats procéduraux : offres au hangar, primes d'appoi
 jeu/relais.py           communication : portées radio, liaison directe ou par relais
 jeu/bases.py            bases permanentes : déclarer un vaisseau posé comme base
 jeu/stations.py       stations orbitales : déclarer une station, transfert d'équipage, relève
-jeu/missions.py         les 36 missions de la carrière
+jeu/energie.py         énergie solaire : batterie, panneaux, nuit ; foreuse et relais en consomment
+jeu/missions.py         les 37 missions de la carrière
 jeu/tutoriel.py         moteur des tutoriels ET des scénarios (bulle, étapes, crash → Réessayer)
 jeu/scenarios.py        missions historiques (Spoutnik, Vostok, Apollo 11, Apollo 13)
 jeu/triche.py           photos de la partie (retour 30 s), plein, mise en orbite
@@ -165,6 +166,11 @@ compilé d'un APK « donneur » (ancien, non aligné sur 16 Ko) et `verifier_paq
   jamais faire `v.equipage.extend(...)` (liste éphémère) : réaffecter (`v.equipage = v.equipage + …`).
 - Menu pause tactile (`vol.py`, `_menu_boutons`, deux colonnes de 54 px) : **15 entrées
   maximum** dans 540 px — il est plein.
+- La foreuse a besoin d'énergie (`jeu/energie.py`) : sans panneaux elle s'arrête au bout de
+  vingt minutes de jeu. Un test qui attend un réservoir plein **doit être borné** et alimenter
+  sa foreuse (test_forage a tourné en boucle infinie).
+- `Univers.avancer` tourne pour chaque vaisseau à chaque cran : n'y rien ajouter de coûteux
+  (`energie.concerne` répond « non » en un parcours pour un vaisseau ordinaire).
 - Tout nouvel état de la partie doit passer par `sauvegarde.univers_vers_dict` : sinon le
   « retour 30 s » de la triche (qui s'en sert) le perd.
 - Sons : les canaux 0 à 9 sont réservés (boucles, puis musique : `sons.CANAUX_MUSIQUE`).

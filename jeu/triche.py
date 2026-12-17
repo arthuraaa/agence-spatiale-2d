@@ -73,12 +73,15 @@ class Historique:
 
 
 def faire_le_plein(v):
-    """Tous les réservoirs du vaisseau (boosters et annexes compris) pleins de carburant et de monergol."""
+    """Tous les réservoirs du vaisseau (boosters et annexes compris) pleins de carburant et de
+    monergol — et la batterie pleine."""
+    from . import energie
     def tout_plein(pile):
         for p in pile:
             p.carburant, p.mono = p.m.carburant, p.m.mono
             tout_plein(p.laterales)
     tout_plein(v.pieces)
+    v.energie, v.energie_plate = energie.capacite(v), False
 
 
 def mettre_en_orbite(u, v):

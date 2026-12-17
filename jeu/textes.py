@@ -1078,6 +1078,19 @@ TOUT = {
         "en": "Rotate a crew: one astronaut enters a station while another leaves."},
     "jalon_station_orbitale_t": {"fr": "Première station orbitale", "en": "First station in orbit"},
 
+    # ---- Énergie solaire ----
+    "Énergie": {"fr": "Énergie", "en": "Energy"},
+    "Énergie {p}": {"fr": "Énergie {p}", "en": "Energy {p}"},
+    "à l'arrêt, batterie à plat": {"fr": "à l'arrêt, batterie à plat", "en": "stopped, battery dead"},
+    "à l'arrêt": {"fr": "à l'arrêt", "en": "stopped"},
+    "batterie_a_plat": {
+        "fr": "{nom} : batterie à plat — ajoute des panneaux solaires (et des batteries pour la nuit).",
+        "en": "{nom}: battery dead — add solar panels (and batteries for the night)."},
+    "Forage de nuit": {"fr": "Forage de nuit", "en": "Night drilling"},
+    "Extraire du carburant à l'ombre de la Lune (pense aux batteries).": {
+        "fr": "Extraire du carburant à l'ombre de la Lune (pense aux batteries).",
+        "en": "Extract fuel in the Moon's shadow (think of batteries)."},
+
     # ---- Équipage et sauvetage ----
     "Équipage": {"fr": "Équipage", "en": "Crew"},
     "Équipage : {n}/{total}": {"fr": "Équipage : {n}/{total}", "en": "Crew: {n}/{total}"},

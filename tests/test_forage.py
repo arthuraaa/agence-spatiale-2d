@@ -30,6 +30,14 @@ def pose_foreur(u, plan, corps_nom, longitude=0.7):
     return v
 
 
+def _sonde_a(u, corps_nom, longitude):
+    """Une sonde posée à cette longitude (pour y mesurer l'ensoleillement)."""
+    from jeu.vaisseau import construire
+    s = construire("Sonde", ["sonde"], u.par_nom[corps_nom])
+    s.longitude = longitude
+    return s
+
+
 def test_taux_par_corps():
     """Les corps exploitables ont leur taux, les autres rien."""
     u = Univers(bac_a_sable=True)
@@ -108,12 +116,20 @@ def test_missions_et_jalon():
 
 def test_equilibre():
     """Un réservoir XXL lunaire se remplit au bon rythme : 18 000 kg à 3 kg/s,
-    soit 6 000 s de jeu (≈ 2 min réelles à ×50)."""
+    soit 6 000 s de jeu (≈ 2 min réelles à ×50). La foreuse est alimentée par deux
+    panneaux en plein jour (voir test_energie) ; la boucle est bornée : elle ne peut pas
+    tourner sans fin si la foreuse s'arrête."""
+    from jeu import energie
     u = Univers(bac_a_sable=True)
-    v = pose_foreur(u, ["capsule", "reservoir_xxl", "foreuse"], "Lune")
+    jour = next(k * 6.2832 / 96 for k in range(96)
+                if energie.ensoleillement(u, _sonde_a(u, "Lune", k * 6.2832 / 96)) > 0.99)
+    v = pose_foreur(u, ["capsule", "reservoir_xxl", "foreuse", "panneaux", "panneaux"], "Lune", jour)
     u.accel = 5                                          # ×50 : pas de 1,7 s de jeu
-    while v.foreuse()[1] > 0.0:
+    for _ in range(30 * 6_100):                          # au plus 6 100 s de jeu
+        if v.foreuse()[1] <= 0.0:
+            break
         u.avancer(DT)
+    assert v.foreuse()[1] <= 0.0, "le réservoir aurait dû être plein (foreuse alimentée)"
     assert sum(p.carburant for p in v.pieces) == 18_000.0, sum(p.carburant for p in v.pieces)
     assert abs(u.t - 6_000.0) < 5.0, u.t                 # 18 000 kg / 3 kg/s (± 3 pas)
     print("   plein XXL : %.0f s de jeu, soit %.0f s réels à ×50" % (u.t, u.t / 50.0))

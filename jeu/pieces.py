@@ -15,7 +15,7 @@ class ModelePiece:
     def __init__(self, cle, nom, categorie, forme, masse, l, h, prix, carburant=0.0,
                  mono=0.0, poussee=0.0, isp_vide=0.0, isp_sol=0.0, couple=0.0, rcs=0.0,
                  commande=False, parachute=False, largeur_auto=False, debloque_par=None,
-                 places=0, couleur=(225, 228, 235), description=""):
+                 places=0, couleur=(225, 228, 235), description="", batterie=0.0):
         self.cle = cle
         self.nom = nom
         self.categorie = categorie
@@ -38,6 +38,7 @@ class ModelePiece:
         self.places = places              # places d'astronautes (0 : non habité)
         self.couleur = couleur
         self.description = description
+        self.batterie = batterie        # capacité d'énergie ajoutée au vaisseau (u), voir energie.py
 
 
 CATEGORIES = ["Commande", "Réservoirs", "Moteurs", "Structure", "Station"]
@@ -110,9 +111,14 @@ _LISTE = [
     ModelePiece("panneaux", "Panneaux solaires", "Station", "panneaux", 300, 1.5, 1.0, 800,
                 debloque_par="orbite", couleur=(110, 114, 126),
                 description="Pour satellites et stations."),
+    ModelePiece("batterie", "Batterie", "Station", "batterie", 200, 1.5, 1.0, 600,
+                debloque_par="orbite", batterie=1200.0, couleur=(120, 124, 136),
+                description="Réserve d'énergie : tient la nuit et les éclipses."),
     ModelePiece("foreuse", "Foreuse", "Station", "foreuse", 250, 1.5, 1.0, 4000,
                 debloque_par="lune_sol", couleur=(120, 124, 136),
-                description="Extrait du carburant du sol d'un corps exploitable, à l'arrêt."),
+                description="Extrait du carburant du sol d'un corps exploitable, à l'arrêt. "
+                            "Alimentation : deux panneaux solaires en plein jour ; des batteries "
+                            "pour la nuit."),
     ModelePiece("rover", "Rover", "Station", "rover", 250, 2.2, 0.9, 4000,
                 commande=True, debloque_par="lune_sol", couleur=(150, 154, 166),
                 description="Astromobile : séparé d'une fusée posée, il roule sur le sol."),
