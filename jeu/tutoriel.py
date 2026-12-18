@@ -422,6 +422,7 @@ class Tutoriel:
         self._commencee = False
         self.hauteur = 0               # hauteur de la bulle (pour décaler les messages du jeu)
         self.echec = False             # le vaisseau s'est écrasé : on propose de réessayer
+        self.repliee = False           # la bulle réduite en pastille (elle gêne la vue)
 
     @property
     def etape(self):
@@ -439,8 +440,16 @@ class Tutoriel:
             return
         self.suivant()
 
+    def replier(self):
+        """Réduit la bulle en pastille ; le tap sur la pastille la rouvre."""
+        self.repliee = True
+
+    def deplier(self):
+        self.repliee = False
+
     def suivant(self):
         """Étape suivante ; après la dernière, le scénario est terminé."""
+        self.repliee = False           # une nouvelle consigne doit être visible
         if self.k + 1 >= len(self.s.etapes):
             self.termine = True
             reglages.tuto_fait(self.s.ident)
@@ -500,8 +509,19 @@ class Tutoriel:
         larg = max(260, larg)
         taille = 15 if tactile else 14
         f = police(taille)
-        e = self.etape
         mission = self.s.genre == "mission"
+        if self.repliee and not (self.termine or self.echec):
+            # bulle réduite en pastille : le joueur pilote, la consigne est au tap
+            lib = t("{genre} {k}/{n} · {titre}", genre=t("MISSION") if mission else t("TUTO"),
+                    k=self.k + 1, n=len(self.s.etapes), titre=t(self.s.titre))
+            hb = 34 if tactile else 24
+            large = f.size(lib)[0] + 30
+            b = Bouton((max(10, x0 + (larg - large) // 2), y0, large, hb), lib, self.deplier, taille)
+            b.dessiner(surf, (-100, -100))
+            boutons.append(b)
+            self.hauteur = 0
+            return
+        e = self.etape
         indice = None
         if self.echec:
             titre, couleur = t("OUPS !"), (255, 110, 90)
@@ -561,6 +581,7 @@ class Tutoriel:
             entrees.append((t("Liste des missions") if mission else t("Liste des tutos"),
                             lambda: app.aller_menu(page)))
         else:
+            entrees.append(("−", self.replier))
             if e.fini is None:
                 entrees.append((t("Suivant ›"), self.suivant))
             elif self.s.genre != "mission":      # une mission historique ne se saute pas

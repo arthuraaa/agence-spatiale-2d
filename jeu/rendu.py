@@ -1144,7 +1144,7 @@ def _dessiner_corps(surf, u, cam, c, fond):
     if c.parent is not None and rp < 40 and not c.asteroide:   # pas d'orbite pour les astéroïdes :
         px, py = cam.vers_ecran(*u.position_corps(c.parent))  # trois cercles sur celui de la Terre
         ro = c.a * cam.zoom
-        if ro > 12:
+        if 12 < ro <= 40.0 * max(L, H):       # au-delà, l'arc traverse l'écran en ligne droite
             cercle(surf, melange(NOIR, c.couleur, 0.35), px, py, ro)
     r_max = max(rp * (c.anneaux[1] if c.anneaux else 1.0), (c.R + c.atm_h) * cam.zoom, 4)
     if sx + r_max < 0 or sx - r_max > L or sy + r_max < 0 or sy - r_max > H:
@@ -1857,7 +1857,11 @@ def dessiner_monde(surf, u, cam, dt=1.0 / 60.0):
     if cible is not None and not isinstance(cible, Corps) and cible.mode == "rails" and cible.troncons:
         _dessiner_trajectoire(surf, u, cam, cible.troncons[:1], [(150, 70, 130)], marqueurs=False)
     cam.echantillons, cam.poignees = [], []
-    if a is not None and a.mode != "pose" and a.troncons and a.orbite is not None:
+    # dans l'air, moteur allumé : la prédiction part quasi à l'horizontale (la vitesse du
+    # sol domine la montée) et barre l'écran d'une ligne qui n'apprend rien : on la cache
+    montee_dans_air = a is not None and a.gaz > 0.0 and u.altitude(a) < a.corps.atm_h
+    if a is not None and a.mode != "pose" and a.troncons and a.orbite is not None \
+            and not montee_dans_air:
         # départ ancré sur la vraie position : entre deux rafraîchissements de la
         # prédiction, l'orbite stockée prend du retard (vaisseau qui pousse) et la
         # ligne se mettait à trembler au décollage

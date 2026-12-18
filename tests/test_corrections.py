@@ -782,6 +782,63 @@ def test_boosters_sol_longitudes_distinctes():
     assert all(w.longitude != v.longitude for w in debris), "un booster est resté sous le vaisseau"
 
 
+
+def test_trajectoire_cachee_en_montee_atmospherique():
+    """En montée dans l'air, moteur allumé : la trajectoire prédite ne barre plus
+    l'écran (la vitesse du sol la fait partir quasi à l'horizontale dès le décollage)."""
+    import jeu.rendu as rendu
+    from jeu.rendu import Camera
+    u = univers_(["capsule", "reservoir_m", "alize"], "Monte")
+    v = sur_orbite(u, u.actif, alt=3000.0)
+    v.mode = "physique"
+    from math import cos, sin, pi
+    v.x = (u.terre.R + 3000.0) * cos(pi / 2)
+    v.y = (u.terre.R + 3000.0) * sin(pi / 2)
+    w = u.terre.vitesse_rotation                       # la vitesse du sol reste imprimée
+    v.vx, v.vy = -w * (u.terre.R + 3000.0) * sin(pi / 2), w * (u.terre.R + 3000.0) * cos(pi / 2)
+    v.cache_etat = (None, None)
+    cam = Camera()
+    cam.taille(400, 300)
+    cam.x, cam.y = u.position_absolue(v)
+    cam.zoom = 6.0
+    surf = pygame.Surface((400, 300)).convert()
+
+    appels = []
+    vrai = rendu._dessiner_trajectoire
+    rendu._dessiner_trajectoire =         lambda *a, **k: appels.append(a[3] if len(a) > 3 else k.get("troncons"))
+    try:
+        v.gaz = 1.0                                    # moteur allumé dans l'air : cachée
+        rendu.dessiner_monde(surf, u, cam, 1.0 / 60.0)
+        assert all(t is not v.troncons for t in appels), "trajectoire tracée pendant la montée moteur"
+        v.gaz = 0.0                                    # moteur coupé : elle revient (rentrée, coast)
+        rendu.dessiner_monde(surf, u, cam, 1.0 / 60.0)
+        assert any(t is v.troncons for t in appels), "la trajectoire doit revenir moteur coupé"
+    finally:
+        rendu._dessiner_trajectoire = vrai
+
+
+def test_bulle_repliable():
+    """La bulle de mission se replie en pastille : elle ne masque plus la vue pendant
+    que le joueur pilote ; le tap sur la pastille la rouvre, une nouvelle étape aussi."""
+    from jeu import tutoriel as mod_tutoriel
+    app = app_()
+    app.nouvelle_partie(True)
+    mod_tutoriel.demarrer(app, "vostok")
+    sc, tuto = app.scene, app.tuto
+    sc.dessiner(app.ecran)
+    assert any(b.libelle == textes.t("Quitter") for b in sc.hud.boutons), "bulle absente (montage)"
+    tuto.replier()
+    sc.dessiner(app.ecran)
+    assert not any(b.libelle == textes.t("Quitter") for b in sc.hud.boutons), "bulle non repliée"
+    pastille = next(b for b in sc.hud.boutons if "Vostok 1" in b.libelle)
+    pastille.action()
+    sc.dessiner(app.ecran)
+    assert any(b.libelle == textes.t("Quitter") for b in sc.hud.boutons), "la pastille ne rouvre pas"
+    tuto.replier()
+    tuto.suivant()                                     # une nouvelle consigne doit être visible
+    assert not tuto.repliee, "l'étape suivante devrait déplier la bulle"
+
+
 # ------------------------------------------------------------------ lancement
 if __name__ == "__main__":
     echecs = []
