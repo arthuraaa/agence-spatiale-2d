@@ -785,20 +785,43 @@ def _texture_corps(c):
             pygame.draw.circle(tex, clair, (px, py), r, max(1, r // 5))
     else:
         # monde avec air : continents en amas irréguliers (les taches du corps),
-        # calotte polaire au centre du disque, nuages clairs en altitude
+        # calotte polaire au centre du disque ; une couche de nuages séparée (rendu)
         for ang, dist, taille, coul in c.taches:
             if dist > 0:
                 coul_cont = melange(coul, c.couleur, 0.25)
                 px, py = n / 2 + R * dist * cos(ang), n / 2 - R * dist * sin(ang)
                 r = max(2, R * taille)
+                if c.ocean:                       # liseré d'eau claire autour des côtes
+                    pygame.draw.circle(tex, melange(c.couleur, BLANC, 0.28),
+                                       (int(px), int(py)), int(r * 1.22))
                 pygame.draw.circle(tex, coul_cont, (int(px), int(py)), int(r))
                 dets["amas"].append((ang, dist, taille * 0.55, coul_cont))
                 for _ in range(5):                # satellites : une côte découpée
                     ra = rng.random() * TAU
                     rr = r * (0.6 + 0.8 * rng.random())
+                    if c.ocean:                   # le liseré suit chaque presqu'île
+                        pygame.draw.circle(tex, melange(c.couleur, BLANC, 0.28),
+                                           (int(px + rr * cos(ra)), int(py + rr * sin(ra))),
+                                           max(2, int(r * (0.3 + 0.5 * rng.random()) * 1.18)))
                     pygame.draw.circle(tex, coul_cont,
                                        (int(px + rr * cos(ra)), int(py + rr * sin(ra))),
                                        max(2, int(r * (0.3 + 0.5 * rng.random()))))
+                if c.ocean:                       # une baie découpée dans la côte
+                    ra = rng.random() * TAU
+                    rb = r * (0.55 + 0.30 * rng.random())
+                    pygame.draw.circle(tex, c.couleur,
+                                       (int(px + rb * cos(ra)), int(py + rb * sin(ra))),
+                                       max(2, int(r * 0.32)))
+                if c.villes:                      # des lumières sur les côtes, pour la nuit
+                    villes = _VILLES.setdefault(c.nom, [])
+                    for _ in range(18):
+                        ra = rng.random() * TAU
+                        rr = r * (0.98 + 0.16 * rng.random())
+                        vx, vy = px + rr * cos(ra), py + rr * sin(ra)
+                        d = hypot(vx - n / 2, vy - n / 2)
+                        if d < R * 0.92:
+                            villes.append((d / R, atan2(n / 2 - vy, vx - n / 2),
+                                           1.2 + 1.6 * rng.random(), 0.5 + 0.5 * rng.random()))
             else:
                 # calotte polaire : au centre du disque (vue du pôle), bord irrégulier
                 pygame.draw.circle(tex, coul, (n // 2, n // 2), max(2, int(R * taille)))
@@ -817,13 +840,10 @@ def _texture_corps(c):
                 pygame.draw.circle(tex, coul,
                                    (int(n / 2 + R * d * cos(a)), int(n / 2 - R * d * sin(a))), int(R * rf))
                 dets["amas"].append((a, d, rf * 0.55, coul))
-        for _ in range(3):                        # nuages clairs, loin de la calotte
-            rf = 0.06 + 0.08 * rng.random()
-            d = (0.88 - rf) * (0.40 + 0.60 * sqrt(rng.random()))
-            a = rng.random() * TAU
-            pygame.draw.circle(tex, clair,
-                               (int(n / 2 + R * d * cos(a)), int(n / 2 - R * d * sin(a))),
-                               max(2, int(R * rf)))
+        if c.nuages > 0.0:                        # la couche de nuages dérive à part (rendu)
+            _NUAGES[c.nom] = _texture_nuages(c)
+        if c.villes and c.nom not in _VILLES:     # des mers sans continent : quelques côtes
+            _VILLES.setdefault(c.nom, [])
     # limb darkening : le bord du disque s'assombrit (deux contours fins)
     pygame.draw.circle(tex, melange(c.couleur, NOIR, 0.22), (n // 2, n // 2), int(R), 2)
     pygame.draw.circle(tex, melange(c.couleur, NOIR, 0.10), (n // 2, n // 2), int(R) - 3, 2)
@@ -841,47 +861,140 @@ def _details_de(c):
     return _DETAILS[c.nom]
 
 
-def _texture_ecran(surf, cam, c, sx, sy, rp, rot):
-    """Blit la texture pré-rendue du corps : agrandie au bon diamètre, tournée
-    selon sa rotation propre et l'angle de la caméra (miroir horizontal compris).
-    Clé quantisée (taille par 16 px, angle par 2°) : image stable = aucun calcul."""
+_VILLES = {}       # nom du corps -> lumières des villes : (dist, angle, taille, éclat)
+_NUAGES = {}       # nom du corps -> couche de nuages pré-rendue (transparente hors du disque)
+
+
+def _texture_nuages(c):
+    """Couche de nuages pré-rendue d'un corps avec air : des voiles clairs semi-
+    transparents (virgules de cinq amas, contours antialiasés), blités avec une
+    rotation propre (ils dérivent par rapport au sol)."""
+    n = TEX_PLANETE
+    R = n / 2.0 - 1.0
+    tex = pygame.Surface((n, n), pygame.SRCALPHA)
+    rng = random.Random(crc32(c.nom.encode("utf-8")) + 777)
+    coul = melange((250, 250, 252), c.couleur_ciel, 0.22)
+    nb = 5 + int(30 * c.nuages)
+    r_base = R * (0.05 + 0.10 * c.nuages)
+    for _ in range(nb):
+        d = 0.92 * sqrt(rng.random())
+        a = rng.random() * TAU
+        px, py = n / 2 + R * d * cos(a), n / 2 - R * d * sin(a)
+        r = r_base * (0.7 + 0.8 * rng.random())
+        alpha = int(70 + 90 * rng.random())
+        dr = rng.random() * TAU                   # la virgule s'étire dans une direction
+        for k in range(5):
+            ff = (k - 2) / 2.0
+            cx = px + cos(dr) * r * ff * 1.4 + (rng.random() - 0.5) * r * 0.5
+            cy = py + sin(dr) * r * ff * 1.4 + (rng.random() - 0.5) * r * 0.5
+            rr = max(2, int(r * (1.0 - abs(ff) * 0.35)))
+            try:
+                gfxdraw.filled_circle(tex, int(cx), int(cy), rr, coul + (alpha,))
+                gfxdraw.aacircle(tex, int(cx), int(cy), rr, coul + (alpha,))
+            except (OverflowError, pygame.error):
+                pass
+    tex.blit(_MASQUE_TEX, (0, 0), special_flags=pygame.BLEND_RGBA_MULT)
+    return tex
+
+
+def _nuages_de(c):
+    """La couche de nuages d'un corps (générée avec sa texture au besoin ; None si sans air)."""
+    if c.nuages <= 0.0:
+        return None
+    if c.nom not in _NUAGES:
+        _texture_corps(c)                         # remplit _NUAGES au passage
+    return _NUAGES[c.nom]
+
+
+def _angle_nuages(c, t):
+    """Angle de la couche de nuages : la rotation du sol, plus une dérive lente."""
+    return c.angle_rotation(t) + c.vitesse_rotation * 0.06 * t
+
+
+def _villes_de(c):
+    """Les lumières des villes d'un corps (générées avec sa texture au besoin)."""
+    if not c.villes:
+        return None
+    if c.nom not in _VILLES:
+        _texture_corps(c)
+    return _VILLES[c.nom]
+
+
+def _blit_couche(surf, cam, c, sx, sy, rp, ang_ref, base, cache, prefixe="", budget=8_000_000):
+    """Blit une couche carrée pré-rendue (texture du corps, nuages) : agrandie au bon
+    diamètre, tournée selon l'angle voulu et le miroir de la caméra. Clé quantisée
+    (taille par 16 px, angle par 2°) : image stable = aucun calcul."""
     taille = max(16, (int(2.0 * rp) + 15) // 16 * 16)
-    dx, dy = cam.direction_ecran(cos(rot), sin(rot))
+    dx, dy = cam.direction_ecran(cos(ang_ref), sin(ang_ref))
     deg = degrees(atan2(dy, dx))
-    # rotation à appliquer à la texture (flippée si miroir) pour que le détail
-    # d'angle `rot` à l'écran tombe là où vers_ecran le met
+    # rotation à appliquer à la couche (flippée si miroir) pour que le détail
+    # d'angle `ang_ref` à l'écran tombe là où vers_ecran le met
     ang = 180.0 - deg if cam._mx < 0 else -deg
     ang = round(ang / 2.0) * 2.0                  # quantisé : une clé par orientation
-    cle = (c.nom, taille, int(ang / 2.0), cam._mx)
-    tex = _TEXTURES_ECRAN.get(cle)
+    cle = (prefixe + c.nom, taille, int(ang / 2.0), cam._mx)
+    tex = cache.get(cle)
     if tex is None:
-        base = _texture_corps(c)
         if cam._mx < 0:
             base = pygame.transform.flip(base, True, False)
         tex = pygame.transform.rotozoom(base, ang, taille / TEX_PLANETE)
-        _TEXTURES_ECRAN[cle] = tex
+        cache[cle] = tex
         # budget mémoire : comme pour les ombres, la plus ancienne sort en premier
-        pixels = sum(t.get_width() * t.get_height() for t in _TEXTURES_ECRAN.values())
-        while len(_TEXTURES_ECRAN) > 1 and pixels > 8_000_000:
-            vieille = _TEXTURES_ECRAN.pop(next(iter(_TEXTURES_ECRAN)))
+        pixels = sum(t.get_width() * t.get_height() for t in cache.values())
+        while len(cache) > 1 and pixels > budget:
+            vieille = cache.pop(next(iter(cache)))
             pixels -= vieille.get_width() * vieille.get_height()
     surf.blit(tex, tex.get_rect(center=(int(sx), int(sy))))
 
 
+def _texture_ecran(surf, cam, c, sx, sy, rp, rot):
+    """Blit la texture pré-rendue du corps (voir _blit_couche)."""
+    _blit_couche(surf, cam, c, sx, sy, rp, rot, _texture_corps(c), _TEXTURES_ECRAN)
+
+
 _rng = random.Random(7)
 # Étoiles : (rayon normalisé, angle, luminosité, taille, phase, vitesse de
-# scintillement, teinte bleutée). Peu nombreuses et dessinées en carrés de 1-2 px :
-# le scintillement (sin) est réservé aux brillantes, les faibles coûtent un seul fill.
-_ETOILES = [(_rng.random() ** 0.5, _rng.random() * TAU, _rng.choice((90, 120, 150, 200, 255)),
-             _rng.choice((1, 1, 1, 2)), _rng.random() * TAU,
-             _rng.choice((1.5, 2.5, 4.0, 7.0)), _rng.choice((0, 0, 15, 30)))
-            for _ in range(140)]
+# scintillement, teinte de température : négative = rougeâtre, positive = bleutée).
+# Dessinées en carrés de 1-2 px : le scintillement (sin) est réservé aux
+# brillantes, les faibles (la très grande majorité) coûtent un seul fill.
+_ETOILES = [(_rng.random() ** 0.5, _rng.random() * TAU,
+             _rng.choice((40, 55, 70, 90, 90, 110, 120, 150, 200, 255)),
+             _rng.choice((1, 1, 1, 1, 1, 2)), _rng.random() * TAU,
+             _rng.choice((1.5, 2.5, 4.0, 7.0)), _rng.choice((-25, -15, 0, 0, 0, 15, 30)))
+            for _ in range(340)]
+# Voie lactée : une bande de points pâles précalculés (le long de la bande, écart
+# gaussien, luminosité, taille, teinte crème), qui pivote en bloc avec le ciel.
+_VL_RNG = random.Random(99)
+_VOIE_LACTEE = [(2.0 * _VL_RNG.random() - 1.0,
+                 max(-0.5, min(0.5, _VL_RNG.gauss(0.0, 0.13))),
+                 _VL_RNG.choice((24, 30, 38, 48, 60)),
+                 _VL_RNG.choice((1, 1, 1, 2)),
+                 _VL_RNG.choice((-8, -4, 0, 6, 14)))
+                for _ in range(360)]
+TH0_VOIE_LACTEE = 0.92                     # orientation de la bande (rad)
+
+
+def _dessiner_voie_lactee(surf, cam, noit):
+    """La bande laiteuse du ciel profond : des points pâles précalculés, dessinés
+    le long d'une diagonale fixe du ciel qui pivote avec la caméra."""
+    demi = hypot(cam.l, cam.h) / 2
+    s = -1.0 if MIROIR_X else 1.0
+    th0 = TH0_VOIE_LACTEE + s * cam.angle
+    ux, uy = cos(th0), sin(th0)
+    for t_along, ecart, lum0, taille, bleu in _VOIE_LACTEE:
+        lum = int(lum0 * noit)
+        if lum < 8:
+            continue
+        x = int(cam.l / 2 + (ux * t_along - uy * ecart) * demi * 1.15)
+        y = int(cam.h / 2 + (uy * t_along + ux * ecart) * demi * 1.15)
+        if -2 < x < cam.l + 2 and -2 < y < cam.h + 2:
+            surf.fill((lum, lum, min(255, max(lum + 12 + bleu, 0))), (x, y, taille, taille))
 
 
 def _fond(surf, u, cam):
     """Ciel en dégradé (horizon clair, zénith sombre ; noir dans l'espace) puis étoiles."""
     ciel = 0.0
     fond = NOIR
+    jour = 1.0
     a = cam.focus if cam.focus is not None else u.actif
     c = None
     if a is not None and not isinstance(a, Corps) and a.corps.atm_h > 0 and cam.zoom * a.corps.R > 900:
@@ -894,8 +1007,11 @@ def _fond(surf, u, cam):
         jour = max(0.06, min(1.0, 0.5 + 1.2 * (-(e[0] * bx + e[1] * by) / (r * ds))))
         ciel *= jour
     if ciel > 0.02:
-        degrade_vertical(surf, melange(NOIR, c.couleur_ciel, ciel * 0.35),
-                         melange(NOIR, c.couleur_ciel, min(1.0, ciel * 1.3)))
+        bas = melange(NOIR, c.couleur_ciel, min(1.0, ciel * 1.3))
+        crep = max(0.0, 1.0 - abs(jour - 0.32) / 0.32)     # Soleil bas : aube ou crépuscule
+        if crep > 0.0:
+            bas = melange(bas, (255, 140, 68), crep * 0.45)
+        degrade_vertical(surf, melange(NOIR, c.couleur_ciel, ciel * 0.35), bas)
         fond = melange(NOIR, c.couleur_ciel, ciel)
     else:
         surf.fill(NOIR)
@@ -914,11 +1030,13 @@ def _fond(surf, u, cam):
             ang = th + s * cam.angle
             x = int(cam.l / 2 + rr * demi * cos(ang))
             y = int(cam.h / 2 + rr * demi * sin(ang))
-            coul = (lum, lum, min(255, lum + 15 + bleu))
+            coul = (lum, lum, min(255, max(lum + 15 + bleu, 0)))
             surf.fill(coul, (x, y, taille, taille))
             if lum0 == 255 and lum > 150:              # croix sur les plus brillantes
                 pygame.draw.line(surf, coul, (x - 3 * taille, y), (x + 4 * taille, y))
                 pygame.draw.line(surf, coul, (x, y - 3 * taille), (x, y + 4 * taille))
+        if ciel < 0.25:                                # Voie lactée, dans le noir profond
+            _dessiner_voie_lactee(surf, cam, 1.0 - ciel / 0.25)
         if ciel < 0.15:                                # étoile filante, une toutes les 17 s
             periode = 17.0
             phase = (instant % periode) / periode
@@ -976,13 +1094,31 @@ def _dessiner_corps(surf, u, cam, c, fond):
             sol = melange(melange(c.couleur_nuit, c.couleur, jour),
                           melange(c.couleur_sol_nuit, c.couleur_sol, jour), f)
             disque(surf, sol, sx, sy, rp)
-            _terrain_relief(surf, u, cam, c, bx, by, sol)
+            pts_terrain = _terrain_relief(surf, u, cam, c, bx, by, sol)
             _decor_sol(surf, u, cam, c, melange(sol, NOIR, 0.15))
             if c.ocean:
                 _reflet_ocean(surf, u, cam, c)
+            if c.atm_h > 0 and pts_terrain:           # brume d'altitude sur le sol proche
+                rcx, rcy = cam.x - bx, cam.y - by
+                rb = hypot(rcx, rcy) or 1.0
+                ds = hypot(bx, by) or 1.0
+                jour_b = max(0.06, min(1.0, 0.5 + 1.2 * (-(rcx * bx + rcy * by) / (rb * ds))))
+                brume = min(1.0, (3.0 * c.densite(max(0.0, rb - c.R)) / c.rho0) ** 0.5) \
+                    if c.rho0 > 0.0 else 0.0
+                brume *= jour_b
+                if brume > 0.1:
+                    ciel = c.couleur_ciel
+                    try:
+                        gfxdraw.filled_polygon(surf, [(int(x), int(y)) for x, y in pts_terrain],
+                                               (ciel[0], ciel[1], ciel[2], int(60 * brume)))
+                    except (OverflowError, pygame.error):
+                        pass
         else:
             if rp <= TEX_RMAX:                    # texture pré-rendue : tous les détails
                 _texture_ecran(surf, cam, c, sx, sy, rp, c.angle_rotation(u.t))
+                if c.nuages > 0.0 and rp >= 60.0:  # les nuages dérivent : couche tournée à part
+                    _blit_couche(surf, cam, c, sx, sy, rp, _angle_nuages(c, u.t),
+                                 _nuages_de(c), _TEXTURES_ECRAN, "n")
             else:
                 disque(surf, c.couleur, sx, sy, rp)
                 if rp > 10:
@@ -991,13 +1127,16 @@ def _dessiner_corps(surf, u, cam, c, fond):
                     clair = melange(c.couleur, BLANC, 0.18)
                     dets = _details_de(c)
 
-                    def tache(ang, dist, taille, coul):
+                    def tache(ang, dist, taille, ced, coul):
                         tx, ty = cam.vers_ecran(bx + c.R * dist * cos(ang + rot),
                                                 by + c.R * dist * sin(ang + rot))
                         rt = max(1, int(rp * taille))
                         if rt < 3:                     # trop petit pour un bord adouci
                             pygame.draw.circle(surf, coul, (int(tx), int(ty)), rt)
                         else:                          # bord adouci : auréole puis cœur
+                            if ced and dist > 0:       # eaux claires autour des côtes
+                                pygame.draw.circle(surf, melange(c.couleur, BLANC, 0.3),
+                                                   (int(tx), int(ty)), int(rt * 1.22))
                             pygame.draw.circle(surf, melange(coul, c.couleur, 0.5), (int(tx), int(ty)), rt)
                             pygame.draw.circle(surf, coul, (int(tx), int(ty)), int(rt * 0.65))
 
@@ -1019,10 +1158,10 @@ def _dessiner_corps(surf, u, cam, c, fond):
                             pygame.draw.polygon(surf, coul, pts)
                         for ang, dist, taille, coul in c.taches:
                             if dist > 0:               # tempêtes au-dessus des bandes
-                                tache(ang, dist, taille, coul)
+                                tache(ang, dist, taille, c.ocean, coul)
                     else:
                         for ang, dist, taille, coul in c.taches:
-                            tache(ang, dist, taille, coul)
+                            tache(ang, dist, taille, c.ocean, coul)
                         if c.atm_h == 0:
                             for ang, d, rf in dets["crateres"]:  # les plus gros cratères, tournés
                                 tx, ty = cam.vers_ecran(bx + c.R * d * cos(ang + rot), by + c.R * d * sin(ang + rot))
@@ -1041,6 +1180,8 @@ def _dessiner_corps(surf, u, cam, c, fond):
                 # avec air : l'ombre gagne le halo, et le terminateur s'orange
                 r_ombre = max(rp, (c.R + c.atm_h) * cam.zoom) if c.atm_h > 0 else rp
                 _ombre_nuit(surf, sx, sy, r_ombre, a0, crepuscule=c.atm_h > 0)
+            if c.villes and 25.0 < rp <= TEX_RMAX:    # les villes s'allument côté nuit
+                _lumiere_villes(surf, u, cam, c)
     # sphère d'influence et nom
     rs = c.soi * cam.zoom if c.soi < INFINI else 0
     if 40 < rs < 30000 and rp < 400:
@@ -1052,9 +1193,10 @@ def _dessiner_corps(surf, u, cam, c, fond):
 
 
 def _terrain_relief(surf, u, cam, c, bx, by, couleur):
-    """Silhouette bosselée du terrain, vue de près : remplace le bord lisse du disque."""
+    """Silhouette bosselée du terrain, vue de près : remplace le bord lisse du disque.
+    Renvoie le polygone dessiné (pour la brume), ou None si rien n'est dessiné."""
     if c.relief_max <= 0.0:
-        return
+        return None
     z = cam.zoom
     ang0 = atan2(cam.y - by, cam.x - bx)              # direction du sol sous la caméra
     # demi-largeur angulaire : le coin de l'écran, plus une marge bornée (40 px, pas 0.05*R*z !)
@@ -1072,6 +1214,7 @@ def _terrain_relief(surf, u, cam, c, bx, by, couleur):
     pts.append((pts[-1][0], pts[-1][1] + bas))
     pts.append((pts[0][0], pts[0][1] + bas))
     pygame.draw.polygon(surf, couleur, pts)
+    return pts
 
 
 def _decor_sol(surf, u, cam, c, couleur):
@@ -1150,6 +1293,31 @@ def _reflet_ocean(surf, u, cam, c):
             gfxdraw.filled_circle(surf, int(sx + (dx * f - dy * lat) * rp),
                                   int(sy + (dy * f + dx * lat) * rp), int(taille),
                                   (255, 246, 214, int(60 * eclat)))
+        except (OverflowError, pygame.error):
+            pass
+
+
+def _lumiere_villes(surf, u, cam, c):
+    """Les lumières des villes d'un corps peuplé, la nuit : des petits points jaunes
+    sur la face sombre, atténués près du terminateur et éteints côté jour. Précalculées
+    avec la texture, tournées comme elle."""
+    bx, by = u.position_corps(c)
+    sx, sy = cam.vers_ecran(bx, by)
+    rp = c.R * cam.zoom
+    rot = c.angle_rotation(u.t)
+    soleil_x, soleil_y = cam.direction_ecran(-bx, -by)
+    a0 = atan2(-soleil_y, -soleil_x)              # direction de la nuit, à l'écran
+    dnx, dny = cos(a0), sin(a0)
+    for d, ang, taille, eclat in _villes_de(c):
+        fx, fy = cam.vers_ecran(bx + c.R * d * cos(ang + rot), by + c.R * d * sin(ang + rot))
+        f = ((fx - sx) * dnx + (fy - sy) * dny) / rp      # > 0 : côté nuit
+        if f <= 0.10:
+            continue                              # plein jour : le Soleil l'emporte
+        alpha = int(215 * min(1.0, (f - 0.10) * 2.5) * eclat)
+        if alpha < 12:
+            continue
+        try:
+            gfxdraw.filled_circle(surf, int(fx), int(fy), int(taille), (255, 212, 128, alpha))
         except (OverflowError, pygame.error):
             pass
 

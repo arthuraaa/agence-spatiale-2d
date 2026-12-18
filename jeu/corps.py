@@ -21,10 +21,12 @@ class Corps:
                  couleur=(150, 150, 150), atmosphere=None, rotation=0.0,
                  gazeux=False, etoile=False, taches=(), anneaux=None,
                  couleur_nuit=None, couleur_sol=None, pas_de_tir=False, forage=0.0,
-                 asteroide=False, ocean=False):
+                 asteroide=False, ocean=False, nuages=0.0, villes=False):
         self.nom = nom
         self.asteroide = asteroide            # petit corps : pas d'orbite tracée, nom au zoom
         self.ocean = ocean                    # reflet du Soleil dessiné sur sa surface (Terre)
+        self.nuages = nuages                  # couverture nuageuse (0 à 1) : couche qui dérive
+        self.villes = villes                  # lumières des villes dessinées la nuit
         self.R = float(rayon)                 # rayon (m)
         self.g = g                            # gravité de surface (m/s²)
         self.mu = g * rayon * rayon           # paramètre gravitationnel (m³/s²)
@@ -136,11 +138,12 @@ def creer_systeme_solaire():
                             (4.4, 0.3, 0.15, (115, 108, 100))])
     venus = Corps("Vénus", 60_518, 8.87, soleil, 1.0821e9, 4.0, (226, 190, 120),
                   atmosphere=(12_000, 65.0, 1_600, (235, 205, 140)), rotation=-2_100_000,
+                  nuages=0.95,
                   taches=[(1.0, 0.45, 0.30, (236, 205, 140)), (3.6, 0.5, 0.35, (214, 176, 108))])
     terre = Corps("Terre", 63_710, 9.81, soleil, 1.496e9, 0.0, (52, 104, 190),
                   atmosphere=(7_000, 1.225, 850, (110, 170, 255)), rotation=8_616.4,
                   couleur_nuit=(14, 28, 60), couleur_sol=(74, 128, 72), pas_de_tir=True,
-                  ocean=True,
+                  ocean=True, nuages=0.30, villes=True,
                   taches=[(0.3, 0.55, 0.30, (74, 150, 84)), (1.5, 0.50, 0.24, (96, 160, 90)),
                           (2.6, 0.62, 0.26, (180, 160, 100)), (3.9, 0.48, 0.33, (70, 140, 80)),
                           (5.2, 0.60, 0.22, (90, 150, 86)), (0.0, 0.0, 0.16, (240, 244, 250))])
@@ -150,6 +153,7 @@ def creer_systeme_solaire():
                          (4.1, 0.35, 0.26, (124, 124, 130)), (5.4, 0.6, 0.14, (140, 140, 146))])
     mars = Corps("Mars", 33_895, 3.71, soleil, 2.279e9, 0.9, (196, 100, 62),
                  atmosphere=(5_000, 0.020, 1_100, (226, 160, 120)), rotation=8_864, forage=4,
+                 nuages=0.15,
                  taches=[(0.9, 0.5, 0.28, (160, 78, 48)), (3.0, 0.55, 0.24, (150, 72, 46)),
                          (4.6, 0.4, 0.20, (170, 86, 54)), (0.0, 0.0, 0.13, (240, 236, 232))])
     jupiter = Corps("Jupiter", 699_110, 24.79, soleil, 7.785e9, 3.3, (206, 170, 130),
@@ -176,7 +180,7 @@ def creer_systeme_solaire():
                             (0.0, 0.0, 0.25, (204, 178, 122))])
     titan = Corps("Titan", 25_747, 1.352, saturne, 1.22187e7, 3.0, (214, 160, 70), rotation=None,
                   forage=6,
-                  atmosphere=(10_000, 5.4, 2_000, (226, 170, 80)))
+                  atmosphere=(10_000, 5.4, 2_000, (226, 170, 80)), nuages=0.85)
     uranus = Corps("Uranus", 253_620, 8.87, soleil, 2.8725e10, 0.5, (150, 214, 222),
                    atmosphere=(20_000, 0.5, 2_800, (170, 224, 230)), rotation=-6_206, gazeux=True)
     neptune = Corps("Neptune", 246_220, 11.15, soleil, 4.4951e10, 5.9, (70, 110, 220),

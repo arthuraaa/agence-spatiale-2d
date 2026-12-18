@@ -172,6 +172,11 @@ orangé au crépuscule pour les mondes avec air, halo atmosphérique assombri c�
 fusées sont éclairées du côté du Soleil (flanc à l'ombre, liseré clair, hublots allumés la
 nuit), les vaisseaux proches du sol projettent une **ombre** qui s'écarte et pâlit avec
 l'altitude, et le Soleil se reflète sur l'océan de la Terre.
+Le ciel est vivant : **340 étoiles** aux teintes de température, la **Voie lactée** dans le
+noir profond, un horizon qui tire sur l'orange quand le Soleil est bas, et une brume d'air
+au ras du sol. Les planètes avec air portent une couche de **nuages qui dérive** par rapport
+au sol ; la Terre a des **eaux claires le long des côtes** et, la nuit, les **lumières des
+villes** s'allument sur la face sombre.
 Le tout est calibré pour rester fluide sur téléphone (cache borné, aucun re-traitement
 par image).
 
