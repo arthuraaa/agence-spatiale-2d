@@ -32,6 +32,7 @@ from . import jalons
 from . import equipage as mod_equipage
 from . import energie as mod_energie
 from . import contrats as mod_contrats
+from . import stations as mod_stations
 from . import relais as mod_relais
 from .textes import t
 
@@ -299,6 +300,9 @@ class Univers:
         if v.detruit:
             return
         v.detruit = True
+        if self.sauvetage and self.sauvetage.get("nom") == v.nom:
+            # la capsule en détresse est perdue : on relance un délai, sinon plus jamais de sauvetage
+            self.sauvetage = {"prochain": self.t + SAUVETAGE_DELAI}
         if not silencieux:                             # les débris nettoyés sans bruit ne comptent pas
             self.stat("crashs")
         e = self.etat(v)
@@ -314,8 +318,7 @@ class Univers:
         if v.equipage:
             self.perdus.extend(v.equipage)
             v.equipage = []
-            if not silencieux:
-                self.dire(t("L'équipage de {nom} est perdu", nom=v.nom), ROUGE, 8)
+            self.dire(t("L'équipage de {nom} est perdu", nom=v.nom), ROUGE, 8)   # même silencieuse
         self._retirer(v)
         if etait_actif:
             self.perdu = True
@@ -461,17 +464,26 @@ class Univers:
         """Détache l'annexe amarrée sur le port latéral de la pièce visée par chemin
         ((k,) : pile centrale, (k, j) : pièce d'une annexe...). Renvoie le nouveau vaisseau."""
         g = v.geometrie()
+        mod_stations.abandonner(self)          # l'amarrage se défait : la relève en cours s'annule
         porteur = v.piece_au_chemin(chemin)
         pile = porteur.laterales
         pieces = pile[1:]
         charge = v.energie                         # l'énergie se partage à la séparation
-        m_a = sum(q.masse() for q in pieces)
+        # l'annexe emporte ses propres sous-annexes (les branches (chemin, ...) de la
+        # géométrie) : sans elles, le centre de gravité et l'impulsion sont faux
+        sous = [(n_b, p2, sg) for c2, p2, _, sg, _, n_b in g.laterales
+                if c2 != chemin and c2[:len(chemin)] == chemin]
+        m_a = sum(q.masse() for q in pieces) \
+            + sum(n_b * sum(q.masse() for q in p2) for n_b, p2, _ in sous)
         y_a = 0.0
         for br in g.laterales:
             if br[0] == chemin:
                 ecart, segs = br[2], br[3]
         for q, (yh, yb) in zip(pile[1:], segs[1:]):
             y_a += q.masse() * 0.5 * (yh + yb)
+        for n_b, p2, sg in sous:
+            for q, (yh, yb) in zip(p2, sg):
+                y_a += n_b * q.masse() * 0.5 * (yh + yb)
         y_annexe = y_a / m_a
         # centre du vaisseau restant (toutes les pièces + les autres piles latérales,
         # mais ni l'annexe détachée ni ses propres sous-branches, qui partent avec elle)
@@ -1191,7 +1203,11 @@ class Univers:
                 e = (x + ca * ym + lx * ecart * cote, y + sa * ym + ly * ecart * cote,
                      vx + lx * cote * 2.0, vy + ly * cote * 2.0)       # petite poussée vers l'extérieur
                 if v.mode == "pose":
-                    debris.mode, debris.longitude = "pose", v.longitude
+                    debris.mode = "pose"
+                    # chaque booster prend sa vraie longitude (pas les deux empilés au même point)
+                    debris.longitude = angle_pi(atan2(y + sa * ym + ly * ecart * cote,
+                                                      x + ca * ym + lx * ecart * cote)
+                                                - v.corps.angle_rotation(self.t))
                 else:
                     debris.x, debris.y, debris.vx, debris.vy = e
                     debris.mode = "physique"
@@ -1281,7 +1297,8 @@ class Univers:
             return
         ea = self.etat(a)
         for b in self.vaisseaux:
-            if b is a or b.corps is not a.corps or b.mode == "pose" or b.detruit:
+            if b is a or b.corps is not a.corps or b.mode == "pose" or b.detruit \
+                    or not b.controlable():   # un débris ne doit pas s'amarrer (et voler le contrôle)
                 continue
             eb = self.etat(b)
             if hypot(ea[0] - eb[0], ea[1] - eb[1]) > 300.0:
@@ -1321,6 +1338,9 @@ class Univers:
         accrochée sur le flanc, qui se détache avec U."""
         ma, mb = a.masse(), b.masse()
         m = ma + mb
+        if self.actif is a and not b.controlable():
+            self.dire(t("Pas d'amarrage avec un débris"), ORANGE, 4)
+            return                    # la fusion détruirait l'actif : le contrôle passerait au débris
         if isinstance(pa, tuple):                 # le port latéral de a reçoit b
             recepteur, annexe, extremite, chemin = a, b, pb, pa[1]
         elif isinstance(pb, tuple):               # le port latéral de b reçoit a
@@ -1347,6 +1367,8 @@ class Univers:
         etait_actif = self.actif is annexe
         self._retirer(annexe)
         annexe.detruit = True
+        if annexe.base:                       # une base qui s'amarre reste une base (fusionnée)
+            recepteur.base = True
         mod_energie.fusionner(recepteur, annexe)  # la charge de l'annexe rejoint la nôtre
         if etait_actif:
             self.actif = recepteur                # on garde le contrôle du vaisseau qui reste

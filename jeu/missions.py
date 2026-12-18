@@ -76,8 +76,9 @@ def _station_agrandie(u, v):
 
 
 def _relais(u, v):
-    """Un relais de communication en orbite : satellite porteur d'antenne."""
-    return any(mod_relais.est_relais(s) for s in u.vaisseaux)
+    """Un relais de communication en orbite de Jupiter : satellite porteur d'antenne."""
+    return any(s.corps is not None and s.corps.nom == "Jupiter" and mod_relais.est_relais(s)
+               for s in u.vaisseaux)
 
 
 def _drapeau_asteroide(kind):

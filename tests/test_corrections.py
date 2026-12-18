@@ -417,6 +417,371 @@ def test_pas_de_cles_dupliquees():
     assert "Pas de chargement pendant un tutoriel" in textes.TOUT
 
 
+
+# ------------------------------------------------------------------ revue de décembre 2026
+def test_relais_lointain_exige_jupiter():
+    """La mission « Relais lointain » (90 000 F) exige Jupiter : un relais en orbite de
+    Terre ne doit plus valider la mission (un appel était passé sans corps)."""
+    from jeu.missions import _relais
+    u = univers_()
+    v = u.actif
+    sur_orbite(u, v)
+    v.drapeaux |= {"soi:Terre", "orbite:Terre"}          # sonde en orbite stable de la Terre
+    v.pieces[0].m.forme = "parabole"                     # portée de relais sans pièce en plus
+    assert not _relais(u, v), "un relais terrestre valide « Relais lointain » (Jupiter attendu)"
+
+
+def test_nouvelle_carriere_compteurs_zero():
+    """Une nouvelle carrière remet les compteurs à zéro : « Réutilisateur » et « Relève »
+    ne valent plus True d'emblée avec les compteurs de la carrière précédente."""
+    app = app_()
+    reglages.STATS["recuperations"] = 3
+    reglages.STATS["releves"] = 1
+    app.nouvelle_partie(False)
+    assert reglages.STATS.get("recuperations", 0) == 0 and reglages.STATS.get("releves", 0) == 0, \
+        "nouvelle carrière : les compteurs persistent (%s)" % reglages.STATS
+    from jeu.missions import MISSIONS
+    u = app.univers
+    for m in MISSIONS:
+        if m.ident in ("reutilisateur", "releve"):
+            assert not m.test(u, u.actif), "%s : prime gratuite en nouvelle carrière" % m.ident
+
+
+def test_sauvetage_rearme_apres_destruction():
+    """La capsule S.O.S. détruite : le contrat de sauvetage se réarme (sinon plus jamais
+    de capsule, jusqu'au rechargement)."""
+    from jeu.constantes import SAUVETAGE_DELAI
+    u = univers_(["capsule", "reservoir_m"], "Nous")
+    u.missions_faites.add("amarrage")
+    sos = u.lancer("S.O.S. 1", ["capsule", "reservoir_m"])
+    u.sauvetage = {"nom": "S.O.S. 1", "prime": 5000}
+    u._detruire(sos, "essai", silencieux=True)
+    assert "prochain" in u.sauvetage, "sauvetage jamais réarmé : plus aucune capsule S.O.S."
+    assert u.sauvetage["prochain"] > u.t                            # dans le futur
+    assert u.sauvetage["prochain"] <= u.t + SAUVETAGE_DELAI + 1.0
+
+
+def test_base_conserve_statut_amarrage():
+    """Une base déclarée qui s'amarre (et devient l'annexe de la fusion) : le statut de
+    base passe au vaisseau fusionné, il ne se perd pas avec l'annexe détruite."""
+    from jeu.pieces import Piece
+    u = univers_(["port_radial", "capsule"], "Nous")
+    v = u.actif
+    v.pieces[0].laterales = [Piece("port_radial")]  # le raccord du port latéral
+    v.cache_etat = (None, None)
+    base = u.lancer("Base 1", ["capsule", "reservoir_m"])
+    base.mode, base.x, base.y = "pose", v.x + 5.0, v.y
+    base.vx = base.vy = 0.0
+    base.corps = u.par_nom["Lune"]                  # une base se déclare hors de la Terre
+    from jeu.bases import declarer
+    assert declarer(u, base), "la base ne se déclare pas (montage du test)"
+    u._amarrer(v, base, ("lat", (0,)), "haut", u.etat(v), u.etat(base))
+    assert base not in u.vaisseaux                                  # fusionnée dans Nous
+    assert v.base, "la base amarrée a perdu son statut dans la fusion"
+
+
+def test_pause_sans_vaisseau_actif():
+    """Dernier vaisseau détruit (actif None) : le menu pause ne doit pas planter en
+    lisant u.actif.ref_vitesse (retour Android après la destruction)."""
+    app = app_()
+    app.nouvelle_partie(True)
+    app.scene.lancer()
+    app.aller_vol()
+    sc = app.scene
+    u = app.univers
+    u.actif = None
+    sc._panneau_pause(app.ecran, *app.ecran.get_size())             # plantait en AttributeError
+
+
+def test_fumee_avance_du_dt():
+    """La fumée vieillit du dt de l'image, pas du temps cumulé (à 10 images, l'âge
+    vaut ~10/60 s et non la somme des temps écoulés depuis le début)."""
+    app = app_()
+    app.nouvelle_partie(True)
+    app.scene.lancer()
+    app.aller_vol()
+    sc, u = app.scene, app.univers
+    from jeu.rendu import Camera
+    cam = Camera()
+    cam.taille(400, 300)
+    cam.x, cam.y = u.position_absolue(u.actif)
+    cam.zoom = 3.0
+    u.fumee = [(u.actif.x, u.actif.y, 0.0, 0.0, 0.0, 3.0)]          # une bouffée d'âge nul
+    for _ in range(10):
+        sc.maj(1 / 60.0)
+        sc.dessiner(app.ecran)
+    age = u.fumee[0][2]
+    assert 0.01 < age < 10 * 1 / 60.0 + 0.01, \
+        "la fumée a vieilli de %.2f s en 10 images (temps cumulé ?)" % age
+
+
+def test_flamme_boosters_sur_le_booster():
+    """La flamme d'un booster part sous le booster (décalé du cœur), pas à l'axe."""
+    import jeu.rendu as rendu
+    u = univers_()
+    v = u.lancer("Booste", ["capsule", "decoupleur",
+                            ["reservoir_l", ["decoupleur_radial", "coiffe", "reservoir_l", "mistral"]],
+                            "mistral"])
+    g = v.geometrie()
+    surf = pygame.Surface((300, 300))
+    captures = []
+    vrai_flamme = rendu._flamme
+    rendu._flamme = lambda surf, P, *a, **k: captures.append(P)
+    try:
+        rendu._dessiner_boosters(surf, v, g, lambda x, y: (x, y), 1.0, 0.3, None, 0.0)
+    finally:
+        rendu._flamme = vrai_flamme
+    assert captures, "aucune flamme de booster dessinée"
+    for P in captures:                                              # P(0, 0) = le pied de la flamme
+        xc, _ = P(0.0, 0.0)
+        assert abs(xc) > 1.0, "la flamme est dessinée à l'axe du cœur (xc=%.1f)" % xc
+
+
+def test_man_pc_arrete_le_pilote():
+    """Le bouton MAN du HUD PC arrête le pilote automatique, comme les autres SAS."""
+    class Cam:
+        mode = "auto"
+        def hors_vaisseau(self, u):
+            return False
+
+    class Scene:
+        cam = Cam()
+        def ouvrir(self, quoi):
+            pass
+        basculer_rcs = changer_reference = changer_camera = recuperer = recentrer = ouvrir
+
+    u = univers_()
+    v = sur_orbite(u, u.actif)
+    assert pilote.planifier_circularisation(u, v, silencieux=True) and v.noeud is not None
+    u.lancer_pilote(pilote.ExecuterNoeud())
+    v.sas = "pilote"
+    scene = Scene()
+    h = hud.Hud(scene)
+    h._construire_boutons(u, 1280, 800)
+    b = next(b for b in h.boutons if b.libelle == textes.t("MAN"))
+    b.action()
+    assert u.pilote is None, "MAN sur PC : le pilote automatique continue (sans personne aux commandes)"
+
+
+def test_temps_43_pas_de_chevauchement():
+    """En 4:3 avec « Vaisseau » et « Pilote » sur la ligne : les boutons du temps
+    descendent d'une rangée au lieu de tomber sous le menu Pilote."""
+    class Cam:
+        mode = "auto"
+        def hors_vaisseau(self, u):
+            return True
+
+    class Scene:
+        cam = Cam()
+        def ouvrir(self, quoi):
+            pass
+        basculer_rcs = changer_reference = changer_camera = recuperer = recentrer = temps_normal = ouvrir
+
+    reglages.AIDES = True
+    u = univers_()
+    scene = Scene()
+    from jeu.hud_tactile import HudTactile
+    h = HudTactile(scene)
+    h._construire_boutons(u, 720, 540)
+    temps = [b.rect for b in h.boutons if b.libelle in ("◀", "▶")] + [h.rect_temps]
+    autres = [b.rect for b in h.boutons if b.libelle in ("Vaisseau", "Pilote", "☰")]
+    for rt in temps:
+        for ra in autres:
+            assert not rt.colliderect(ra), "boutons du temps recouverts en 4:3 : %s / %s" % (rt, ra)
+    reglages.AIDES = False
+
+
+def test_pilote_attend_moteur_coupe():
+    """Le pilote d'atterrissage qui attend une image / les tronçons ne laisse pas le
+    moteur à plein régime (l'étage brûlait seul jusqu'à épuisement)."""
+    u = univers_(["capsule", "reservoir_m", "alize"], "Sonde")
+    v = sur_orbite(u, v_ := u.actif, alt=120_000.0)
+    v.troncons = []                     # pas encore de trajectoire prédite : phase d'attente
+    v.mode = "physique"
+    v.cache_etat = (None, None)
+    v.gaz = 1.0
+    prg = pilote.Atterrissage()
+    ok = prg.piloter(u, v)
+    assert ok and v.gaz == 0.0, "attente du pilote : gaz laissé à %.0f %% (moteur qui brûle seul)" % (v.gaz * 100)
+
+
+def test_ombre_pilote_ne_perd_pas_signal():
+    """Le vol d'ombre ne doit pas être coupé par la fausse « perte de signal » de son
+    univers bac à sable (sans relais, toute sonde hors portée directe rendait la pose
+    impossible à tous les coups)."""
+    u = univers_(["capsule", "reservoir_m", "alize"], "Sonde")
+    v = sur_orbite(u, u.actif, alt=400_000.0)
+    from jeu.rendu import Camera          # noqa : import inutile, garde le bloc groupé
+    compteur = [0]
+    vrai = pilote.Atterrissage.piloter
+
+    def espion(self, uu, vv):
+        compteur[0] += 1
+        return True                       # le fantôme « pilote » sans fin
+    pilote.Atterrissage.piloter = espion
+    try:
+        result = pilote.essai_pose(u, v, pilote.Atterrissage(), limite_pas=40)
+    finally:
+        pilote.Atterrissage.piloter = vrai
+    assert compteur[0] >= 20, \
+        "vol d'ombre coupé après %d image(s) : perte de signal du clone (relais absents)" % compteur[0]
+    assert result is False                # jamais posé dans la limite : comportement attendu
+
+
+def test_ref_auto_sauvegarde():
+    """La référence de vitesse automatique survit à la sauvegarde : sinon le rendez-vous
+    repart sur « orbite » après chaque chargement ou retour 30 s."""
+    u = univers_()
+    u.actif.ref_auto = "orbite"
+    u.actif.ref_vitesse = "cible"
+    i = u.vaisseaux.index(u.actif)
+    d = sauvegarde.univers_vers_dict(u)
+    u2 = sauvegarde.dict_vers_univers(d)
+    assert u2.vaisseaux[i].ref_auto == "orbite", "ref_auto perdu à la sauvegarde"
+    assert u2.vaisseaux[i].ref_vitesse == "cible"
+
+
+def test_pas_amarrage_avec_debris():
+    """Un débris (étage largué portant un port) ne doit pas s'amarrer au vaisseau piloté :
+    la fusion détruirait l'actif et le contrôle passerait au débris (plus de SAS ni moteur)."""
+    u = univers_(["port", "capsule"], "Nous")
+    v = u.actif
+    sur_orbite(u, v)
+    d = u.lancer("Debris", ["capsule", ["reservoir_m", ["port_radial"]]])
+    d.racine = None                       # un vrai débris : plus de racine contrôlable
+    d.x, d.y, d.vx, d.vy = v.x + 5.0, v.y, 0.0, 0.0
+    d.mode = "physique"
+    d.cache_etat = (None, None)
+    u.actif = v                           # lancer a changé l'actif : on pilote de nouveau « Nous »
+    pb = ("lat", d.ports_radiaux()[0])    # la détection enveloppe le chemin dans ("lat", ...)
+    u._amarrer(v, d, "haut", pb, u.etat(v), u.etat(d))
+    assert d in u.vaisseaux and u.actif is v, "l'amarrage au débris a détruit le vaisseau piloté"
+    assert u.actif.controlable(), "le contrôle est passé au débris"
+
+
+def test_foreuse_mono_borne():
+    """La foreuse ne dépasse pas la capacité des réservoirs de monergol, même avec un
+    dt de jeu géant (accélération du temps)."""
+    u = Univers(bac_a_sable=True)
+    v = u.lancer("Foreur", ["capsule", "reservoir_m", "foreuse", "panneaux"])
+    v.mode = "pose"
+    v.corps = u.par_nom["Lune"]                       # corps exploitable
+    p = v.pieces[1]
+    p.carburant = p.m.carburant - 1.0                 # 1 kg de place à carburant
+    p.mono = p.m.mono - 0.5                           # 0,5 kg de place à monergol
+    for _ in range(400):                              # le test doit rester borné (piège connu)
+        v.forer(2000.0)                               # dt énorme : débordait à chaque appel
+        if p.mono >= p.m.mono - 0.01:
+            break
+    assert p.mono <= p.m.mono + 1e-6, "monergol de la foreuse : %.1f/%.1f kg (débordement)" % (
+        p.mono, p.m.mono)
+    assert p.carburant <= p.m.carburant + 1e-6, "carburant de la foreuse : débordement"
+
+
+def test_contrat_pose_terre_modeste():
+    """« Posé sur Terre » paie moins qu'« Orbite de Terre » (se poser est trivial), et
+    le vivier n'offre pas un contrat déjà réalisé par un vaisseau en vol."""
+    from jeu.contrats import _prime, TYPES
+    assert _prime("pose", "Terre") < _prime("orbite", "Terre"), \
+        "la pose terrestre paie plus que l'orbite (%d vs %d)" % (
+            _prime("pose", "Terre"), _prime("orbite", "Terre"))
+    u = univers_(["capsule", "reservoir_m", "alize"], "Posé")
+    v = u.actif
+    v.mode, v.longitude = "pose", 0.0
+    v.drapeaux |= {"pose:Terre", "orbite:Terre"}
+    u.contrats_faits = []
+    u.contrats_offres = []
+    u.contrat_actif = None
+    vivier = {(ty, co) for ty, co in
+              __import__("jeu.contrats", fromlist=["_vivier"])._vivier(u)}
+    assert ("pose", "Terre") not in vivier, \
+        "offre « Posé sur Terre » déjà réalisée par le vaisseau posé"
+    assert TYPES["pose"][1] > 1.0                    # ailleurs, la pose reste bien payée
+
+
+def test_releve_annulee_au_desamarrage():
+    """Une relève à moitié comptée s'annule quand l'amarrage se défait (les deux sens
+    doivent se produire pendant le MÊME amarrage)."""
+    from jeu import stations as mod_stations
+    from jeu.pieces import Piece
+    u = univers_(["port_radial", "capsule"], "Nous")
+    v = sur_orbite(u, u.actif)
+    v.pieces[0].laterales = [Piece("port_radial"), Piece("capsule")]   # une annexe amarrée
+    v.cache_etat = (None, None)
+    u.releve = {"station": "Station Alpha", "arrive": True, "parti": False}
+    u._separer_annexe(v, (0,))
+    assert u.releve is None, "la relève survit au désamarrage (deux amarrages distincts comptent)"
+
+
+def test_embarquement_annonce_les_astronautes():
+    """L'annonce d'embarquement nomme les astronautes (elle affichait le nom du vaisseau :
+    « Pionnier a embarqué »)."""
+    from jeu import equipage as mod_equipage
+    u = univers_(["capsule", "module"], "Navette")
+    v = u.actif
+    v.equipage = []                       # univers_ a déjà embarqué l'équipage de départ
+    u.reserve = ["Youri", "Valentina"]
+    mod_equipage.embarquer(u, v)
+    dernier = u.messages[-1][0]
+    assert "Valentina" in dernier or "2 astronautes" in dernier, \
+        "l'annonce ne parle pas des astronautes (elle nommait le vaisseau) : %r" % dernier
+    u.reserve = ["Youri"]
+    v.equipage = []
+    mod_equipage.embarquer(u, v)
+    assert "Youri" in u.messages[-1][0], u.messages[-1][0]
+
+
+def test_charger_json_liste():
+    """Un JSON valide mais pas un objet (« [] ») : « Continuer » refuse proprement
+    (écran « Chargement impossible »), il ne plantait pas en AttributeError."""
+    import json as mod_json
+    app = app_()
+    try:
+        sauvegarde.dict_vers_univers(mod_json.loads("[]"))
+        raise AssertionError("une liste devrait être refusée")
+    except AttributeError:
+        pass                        # le chargeur laisse remonter, main.continuer l'attrape
+    except (ValueError, KeyError, IndexError):
+        raise AssertionError("le refus doit rester un AttributeError que continuer attrape")
+
+
+def test_separation_sous_annexe_masse_conservee():
+    """Séparer une annexe qui porte elle-même une annexe : la masse se conserve (les
+    sous-annexes partent avec l'annexe, le centre de gravité ne ment plus)."""
+    from jeu.pieces import Piece
+    u = univers_()
+    v = u.lancer("Ruche", ["capsule", "reservoir_l", "alize"])
+    port, assise = Piece("port"), Piece("capsule")        # l'annexe amarrée
+    v.pieces[1].laterales = [port, assise]
+    port.laterales = [Piece("alize")]                     # qui porte elle-même son annexe
+    sur_orbite(u, v)
+    m_totale = v.geometrie().masse
+    morceau = u._separer_annexe(v, (1,))
+    assert morceau is not None
+    m_separee = sum(w.geometrie().masse for w in (v, morceau))
+    assert abs(m_separee - m_totale) < 1.0, \
+        "séparation d'annexe : %.0f kg après coup au lieu de %.0f kg (sous-annexes mal comptées)" % (
+            m_separee, m_totale)
+
+
+def test_boosters_sol_longitudes_distinctes():
+    """Les boosters largués au sol prennent chacun leur longitude (ils étaient empilés
+    au même point, superposés au vaisseau)."""
+    from math import atan2, pi
+    u = Univers(bac_a_sable=True)
+    v = u.lancer("Booste", ["capsule", "reservoir_m",
+                            ["reservoir_l", ["decoupleur_radial", "coiffe", "reservoir_l", "mistral"]],
+                            "mistral"])
+    v.mode, v.longitude = "pose", 0.4
+    avant = len(u.vaisseaux)
+    u._larguer_boosters(v)
+    debris = [w for w in u.vaisseaux[avant:] if w.mode == "pose"]
+    assert len(debris) == 2, "les deux boosters ne sont pas largués (%d débris)" % len(debris)
+    lons = sorted(w.longitude for w in debris)
+    assert lons[1] != lons[0], "boosters au sol superposés (longitude identique)"
+    assert all(w.longitude != v.longitude for w in debris), "un booster est resté sous le vaisseau"
+
+
 # ------------------------------------------------------------------ lancement
 if __name__ == "__main__":
     echecs = []

@@ -398,8 +398,9 @@ class Vaisseau:
         monos = [(p, p.m.mono - p.mono) for p in pieces if p.m.mono > 0.0]
         mono_libre = sum(v for _, v in monos)
         if mono_libre > 0.0:
+            q_mono = min(0.1 * q, mono_libre)      # jamais plus que l'espace libre (dt géant)
             for p, v in monos:
-                p.mono += 0.1 * q * v / mono_libre
+                p.mono += q_mono * v / mono_libre
         self.drapeaux.add("extraction:" + self.corps.nom)
 
     # ------------------------------------------------------------ roulage (conduite au sol)

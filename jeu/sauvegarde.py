@@ -27,7 +27,8 @@ def vaisseau_vers_dict(u, v):
     return {
         "nom": v.nom, "corps": v.corps.nom, "mode": v.mode, "etat": list(u.etat(v)),
         "angle": v.angle, "omega": v.omega, "longitude": v.longitude, "gaz": v.gaz,
-        "sas": v.sas, "rcs": v.rcs, "ref": v.ref_vitesse, "drapeaux": sorted(v.drapeaux),
+        "sas": v.sas, "rcs": v.rcs, "ref": v.ref_vitesse, "ref_auto": v.ref_auto,
+        "drapeaux": sorted(v.drapeaux),
         "vitesse_sol": v.vitesse_sol, "roulages": dict(v.roulages),
         "noeud": v.noeud.vers_dict() if v.noeud is not None else None,
         "pieces": [p.vers_dict() for p in v.pieces],
@@ -101,6 +102,7 @@ def dict_vers_univers(d):
         v.longitude, v.gaz = dv.get("longitude", 0.0), dv.get("gaz", 0.0)
         v.sas, v.rcs = dv.get("sas", "stab"), dv.get("rcs", False)
         v.ref_vitesse = dv.get("ref", "orbite")
+        v.ref_auto = dv.get("ref_auto", None)    # vieilles sauvegardes : recalcul automatique
         v.drapeaux = set(dv.get("drapeaux", []))
         if not any(p.occupants for p in v._pieces_toutes()):
             # vieille sauvegarde : une liste plate, que l'on range dans les pièces habitables

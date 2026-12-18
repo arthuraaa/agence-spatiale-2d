@@ -631,6 +631,9 @@ def essai_pose(u, v, programme, limite_pas=60 * 1200, depart=None):
 
     def _jouer(rasant_douce):
         essai_u = Univers(bac_a_sable=True)
+        essai_u.tutoriel = "ombre"           # pas de perte de signal dans l'ombre : le clone
+        # n'a aucun relais, relais.etat y répondrait « aucun » et couperait le pilote fantôme
+        # dès la première image (toute sonde hors portée directe rendait la pose impossible)
         essai_u.t = u.t                      # même instant (angle_rotation du corps)
         c = v.corps
         ev = construire(v.nom, [p.m.cle for p in v.pieces], c)
@@ -677,7 +680,6 @@ def essai_pose(u, v, programme, limite_pas=60 * 1200, depart=None):
             if ev.mode == "pose":
                 return True
             if essai_u.pilote is None:
-                return False
                 return False                     # le programme a renoncé : pas une pose
         return False
 
@@ -894,6 +896,7 @@ class Atterrissage(Programme):
         a_max = f / v.masse()
         g_sol = c.mu / (c.R * c.R)
         if self.phase is None:
+            v.gaz = 0.0              # on ne brûle jamais en attendant : ne pas épuiser l'étage
             # sans trajectoire prédite, le verdict est impossible : juste après la mise en
             # orbite (coast en physique, gaz coupé), on attend une image — le retour sur
             # rails apportera les tronçons. Sinon on jugeait une orbite quasi circulaire
@@ -1052,10 +1055,12 @@ class Atterrissage(Programme):
                     u.dire(t("Pilote : freinage pour raidir la rentrée"),
                            (120, 230, 140), 4)
             if not posable:
+                v.gaz = 0.0          # rendre la main sans laisser le moteur à plein régime
                 u.dire(t("Pilote : moteur trop faible pour se poser ici"), (255, 150, 60), 5)
                 return False
             if tr is not None and tr.fin == "sortie":
                 # la trajectoire quitte le secteur : pas la peine de freiner, on s'en va
+                v.gaz = 0.0          # rendre la main sans laisser le moteur à plein régime
                 u.dire(t("Pilote : on quitte {corps}, pas d'atterrissage ici", corps=t(c.nom)),
                        (255, 150, 60), 5)
                 return False
@@ -1104,7 +1109,7 @@ class Atterrissage(Programme):
             erreur = abs(angle_pi(v.angle - (u.angle_sas(v) or v.angle)))
             v.gaz = 1.0 if erreur < 0.15 else 0.0
             u.accel = 0
-            atteint = (o.rp >= cible - 200.0 if monter else o.rp < cible)
+            atteint = o is not None and (o.rp >= cible - 200.0 if monter else o.rp < cible)
             if o is not None and atteint and self.abandon:
                 # au-dessus de l'air : le vaisseau est en sécurité, on rend la main
                 v.gaz = 0.0
@@ -1285,7 +1290,7 @@ class Atterrissage(Programme):
                 if o.rp < rp_rasant - 300.0:
                     v.sas, v.ref_vitesse = "pro", "orbite"
                     erreur = abs(angle_pi(v.angle - (u.angle_sas(v) or v.angle)))
-                    v.gaz = 1.0 if (erreur < 0.15 and o.rp < rp_rasant - 200.0) else 0.0
+                    v.gaz = 1.0 if erreur < 0.15 else 0.0    # (la garde -300 est déjà passée)
                     return True
             # attendre l'air : la voile s'ouvrira sous 250 m/s. En rentrée douce, on
             # glide QUOI QU'EN dise les verdicts approchés (ils se trompent sur les
@@ -1620,6 +1625,7 @@ class RendezVous(Programme):
     def piloter(self, u, v):
         c = self.cible
         if c.detruit or c not in u.vaisseaux:
+            v.gaz = 0.0              # la cible a disparu : ne pas brûler sans elle
             return False
         if self.etape == "plan":
             self.t_rencontre = planifier_rendez_vous(u, v, c)
@@ -1665,7 +1671,7 @@ def actions(u, v):
     c = v.corps
     o = v.orbite if v.mode != "pose" else None
     bas = v.mode == "pose" or (o is not None and o.rp < c.R + c.atm_h + 500.0)
-    if bas and poussee_max(v) + sum(n * m.m.poussee for m, r, n in v.moteurs()) > 0:
+    if bas and sum(n * m.m.poussee for m, r, n in v.moteurs()) > 0:
         out.append((t("Mise en orbite"), lambda: u.lancer_pilote(MiseEnOrbite())))
     if v.noeud is not None:
         out.append((t("Exécuter la manœuvre"), lambda: u.lancer_pilote(ExecuterNoeud())))
@@ -1773,7 +1779,8 @@ def infos_amarrage(u, v):
             ("Rapprochement", rapprochement, d < 30.0 and rapprochement > 2.0),
             ("Écart latéral", geo["lateral"], d < 20.0 and abs(geo["lateral"]) > 1.0),
             ("Alignement", abs(geo["erreur"]) * 180.0 / pi, d < 20.0 and abs(geo["erreur"]) > 0.35),
-            ("Ports (nous → cible)", "%s → %s" % geo["ports"], False)]
+            ("Ports (nous → cible)", "%s → %s" % tuple(
+                p if isinstance(p, str) else "lat" for p in geo["ports"]), False)]
 
 
 def programme_vers_dict(prg):

@@ -622,7 +622,8 @@ def _dessiner_boosters(surf, v, g, P, flamme, vide, selection, nuit, soleil=None
                     pygame.draw.polygon(surf, CYAN, [P(xc - l / 2, yb), P(xc + l / 2, yb),
                                                      P(xc + l / 2, yh), P(xc - l / 2, yh)], 2)
                 if j == i_moteur:
-                    _flamme(surf, P, l * (0.34 + 0.3 * vide), yb, l, flamme, vide)
+                    _flamme(surf, lambda x, y, xc=xc: P(xc + x, y),
+                            l * (0.34 + 0.3 * vide), yb, l, flamme, vide)
 
 
 def _voile(surf, P, p, l, yh):
@@ -681,7 +682,8 @@ _OMBRES = {}          # cache des ombres tournées / mises à l'échelle
 def _ombre_nuit(surf, sx, sy, rp, a0, crepuscule=False):
     """Assombrit le côté nuit d'un corps (centre sx,sy, rayon rp, nuit vers a0).
     crepuscule : corps avec air, une bande orangée le long du terminateur côté jour."""
-    taille = (max(16, min(int(2 * rp), 3 * RAYON_GRAND_CERCLE)) + 31) // 32 * 32  # toujours ≥ 2rp
+    plein = max(16, int(2 * rp))                        # l'ombre doit couvrir tout le corps
+    taille = min((min(plein, 3 * RAYON_GRAND_CERCLE) + 31) // 32 * 32, 2048)
     cle = (int(a0 * 28.65 / 4), taille, crepuscule)     # angle quantisé par pas de 4°
     ombre = _OMBRES.get(cle)
     if ombre is None:
@@ -693,6 +695,8 @@ def _ombre_nuit(surf, sx, sy, rp, a0, crepuscule=False):
         while len(_OMBRES) > 1 and pixels > 12_000_000:
             vieille = _OMBRES.pop(next(iter(_OMBRES)))
             pixels -= vieille.get_width() * vieille.get_height()
+    if plein > ombre.get_width():                       # corps plus grand que le cap du cache :
+        ombre = pygame.transform.scale(ombre, (plein, plein))   # on agrandit (rapide), jamais de rotozoom géant
     surf.blit(ombre, ombre.get_rect(center=(int(sx), int(sy))))
 
 
@@ -1648,7 +1652,7 @@ def _dessiner_fumee(surf, u, cam):
                 pass
 
 
-def _dessiner_vaisseaux(surf, u, cam, temps_reel):
+def _dessiner_vaisseaux(surf, u, cam, dt):
     a = u.actif
     for v in u.vaisseaux:
         if v.detruit:
@@ -1671,7 +1675,7 @@ def _dessiner_vaisseaux(surf, u, cam, temps_reel):
                 flamme = v.gaz
                 fumee = getattr(u, "fumee", None)
                 if fumee is not None and rho > 0.25:      # traînée dans l'air dense
-                    u.fumee_chrono += temps_reel or 1.0 / 60.0
+                    u.fumee_chrono += dt
                     while u.fumee_chrono > 0.075 and len(fumee) < 40:
                         u.fumee_chrono -= 0.075
                         nx, ny = cos(v.angle), sin(v.angle)
@@ -1840,9 +1844,9 @@ def _halo_rentree(surf, u):
     surf.blit(voile, (0, 0))
 
 
-def dessiner_monde(surf, u, cam, temps_reel=0.0):
-    """Dessine toute la scène spatiale."""
-    _vieillir_fumee(u, temps_reel if temps_reel > 0.0 else 1.0 / 60.0)
+def dessiner_monde(surf, u, cam, dt=1.0 / 60.0):
+    """Dessine toute la scène spatiale (dt : temps écoulé depuis l'image précédente)."""
+    _vieillir_fumee(u, dt)
     fond = _fond(surf, u, cam)
     for c in u.corps:
         _dessiner_corps(surf, u, cam, c, fond)
@@ -1869,7 +1873,7 @@ def dessiner_monde(surf, u, cam, temps_reel=0.0):
     if a is not None and a.noeud is not None and a.troncons:
         cam.poignees = dessiner_noeud(surf, u, cam, a)
     _dessiner_fumee(surf, u, cam)
-    _dessiner_vaisseaux(surf, u, cam, temps_reel)
+    _dessiner_vaisseaux(surf, u, cam, dt)
     _dessiner_effets(surf, u, cam)
     _halo_rentree(surf, u)
 

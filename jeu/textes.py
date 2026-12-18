@@ -421,6 +421,8 @@ TOUT = {
                              "en": "{n} stage(s) recovered"},
     "Perte de signal : aucun relais": {"fr": "Perte de signal : aucun relais (antenne ?)",
                                        "en": "Signal lost: no relay (antenna?)"},
+    "Pas d'amarrage avec un débris": {"fr": "Pas d'amarrage avec un débris",
+                                      "en": "No docking with debris"},
     "Vitesse au sol": {"fr": "Vitesse au sol", "en": "Ground speed"},
     "Distance roulée": {"fr": "Distance roulée", "en": "Distance driven"},
     "Reste à forer": {"fr": "Reste à forer", "en": "Left to drill"},
@@ -458,6 +460,27 @@ TOUT = {
                                      "en": "Space station module."},
     "Pour satellites et stations.": {"fr": "Pour satellites et stations.",
                                      "en": "For satellites and stations."},
+    "Liaison radio longue portée pour les sondes (Jupiter, Saturne).": {
+        "fr": "Liaison radio longue portée pour les sondes (Jupiter, Saturne).",
+        "en": "Long-range radio link for probes (Jupiter, Saturn)."},
+    "Couvre tout le système : sonde autonome ou relais de communication.": {
+        "fr": "Couvre tout le système : sonde autonome ou relais de communication.",
+        "en": "Covers the whole system: autonomous probe or communication relay."},
+    "Accroché sur le côté d'une pièce : un vaisseau s'amarre perpendiculaire.": {
+        "fr": "Accroché sur le côté d'une pièce : un vaisseau s'amarre perpendiculaire.",
+        "en": "Attached to the side of a part: ships dock perpendicular to it."},
+    "Réserve d'énergie : tient la nuit et les éclipses.": {
+        "fr": "Réserve d'énergie : tient la nuit et les éclipses.",
+        "en": "Energy reserve: lasts through the night and eclipses."},
+    "Extrait du carburant du sol d'un corps exploitable, à l'arrêt. "
+    "Alimentation : deux panneaux solaires en plein jour ; des batteries pour la nuit.": {
+        "fr": "Extrait du carburant du sol d'un corps exploitable, à l'arrêt. "
+              "Alimentation : deux panneaux solaires en plein jour ; des batteries pour la nuit.",
+        "en": "Extracts fuel from the ground of a minable body, while landed. "
+              "Power: two solar panels in daylight; batteries at night."},
+    "Astromobile : séparé d'une fusée posée, il roule sur le sol.": {
+        "fr": "Astromobile : séparé d'une fusée posée, il roule sur le sol.",
+        "en": "Rover: separated from a landed rocket, it rolls on the ground."},
     "Pionnier": {"fr": "Pionnier", "en": "Pioneer"},
     "Hermès": {"fr": "Hermès", "en": "Hermes"},
     "Spoutnik": {"fr": "Spoutnik", "en": "Sputnik"},
@@ -1133,6 +1156,8 @@ TOUT = {
     "L'équipage de {nom} est perdu": {"fr": "L'équipage de {nom} est perdu",
                                       "en": "The crew of {nom} is lost"},
     "{nom} a embarqué": {"fr": "{nom} a embarqué", "en": "{nom} has boarded"},
+    "{n} astronautes ont embarqué": {"fr": "{n} astronautes ont embarqué",
+                                     "en": "{n} astronauts boarded"},
     "À secourir : {nom} (+{prime})": {"fr": "À secourir : {nom} (+{prime})",
                                       "en": "To rescue: {nom} (+{prime})"},
     "Pas de place libre à bord": {"fr": "Pas de place libre à bord", "en": "No free seat aboard"},

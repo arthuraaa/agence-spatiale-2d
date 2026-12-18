@@ -42,6 +42,12 @@ def declarer(u, v):
     return True
 
 
+def abandonner(u):
+    """L'amarrage se défait : une relève à moitié comptée ne compte plus (l'énoncé
+    demande les deux sens pendant le MÊME amarrage)."""
+    u.releve = None
+
+
 def transferer(u, v, source, cible, nom=None):
     """Transfert d'équipage entre deux pièces de v (voir Vaisseau.transferer), en suivant la
     relève. Renvoie le nom transféré, ou None."""

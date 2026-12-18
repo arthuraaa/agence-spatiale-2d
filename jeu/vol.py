@@ -561,6 +561,7 @@ class SceneVol:
             self.app.tuto.maj(self)
         u = self.u
         self.temps_reel += dt
+        self.dt_image = dt                # pour le dessin (la fumée vieillit en temps réel)
         touches = pygame.key.get_pressed()
         cmd = u.commandes
         cmd.rotation = cmd.avant = cmd.cote = 0
@@ -615,7 +616,7 @@ class SceneVol:
     def dessiner(self, surf):
         l, h = surf.get_size()
         self.cam.taille(l, h)
-        dessiner_monde(surf, self.u, self.cam, self.temps_reel)
+        dessiner_monde(surf, self.u, self.cam, getattr(self, "dt_image", 1.0 / 60.0))
         while self.u.photos_demandees:           # photo APRÈS le monde, AVANT le HUD
             genre, corps = self.u.photos_demandees.pop(0)
             album.prendre(surf, genre, corps)
@@ -964,6 +965,7 @@ class SceneVol:
 
     def _panneau_pause(self, surf, l, h):
         app, u = self.app, self.u
+        ref = u.actif.ref_vitesse if u.actif is not None else None   # le libellé est évalué
         if self.tactile:                          # pas de touches M / H / F9 sur un téléphone
             return self._menu_boutons(surf, t("PAUSE"), t("La simulation est arrêtée"), [
                 (t("Reprendre"), lambda: self.ouvrir("pause"), True),
@@ -977,7 +979,7 @@ class SceneVol:
                 (t("fondre_base"), self._fondre_en_base, bases.peut_declarer(u, u.actif)),
                 (t("declarer_station"), self._declarer_station, stations.peut_declarer(u, u.actif)),
                 # la référence de vitesse et la caméra ont quitté le HUD : elles vivent ici
-                (t("Référence : {ref}", ref=t(LIBELLES_REF.get(u.actif.ref_vitesse, "Vit."))),
+                (t("Référence : {ref}", ref=t(LIBELLES_REF.get(ref, "Vit."))),
                  self.changer_reference, u.actif is not None),
                 (t("Caméra : {mode}", mode=t(LIBELLES_CAM[self.cam.mode])), self.changer_camera, True),
                 (t("Options"), lambda: self.ouvrir("options"), True),

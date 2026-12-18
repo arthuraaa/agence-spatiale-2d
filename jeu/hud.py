@@ -155,6 +155,7 @@ class Hud:
                 b.append(Bouton((x0 + (k % 4) * 66, y0 + (k // 4) * 30, 62, 26), lib, choisir, 13,
                                 allume=(a.sas == mode)))
             def sas_manoeuvre():
+                u.arreter_pilote()          # comme les autres SAS : un pilote actif cède la place
                 a.sas = "manoeuvre"
             b.append(Bouton((x0, y0 + 62, 62, 26), t("MAN"), sas_manoeuvre, 13,
                             actif=a.noeud is not None, allume=(a.sas == "manoeuvre")))

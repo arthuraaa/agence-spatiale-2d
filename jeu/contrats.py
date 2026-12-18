@@ -35,7 +35,10 @@ def _drapeau(c):
 
 
 def _prime(type, corps):
-    return int(round(CONTRATS_BASE * DIFFICULTE[corps] * TYPES[type][1] / 500.0)) * 500
+    mult = TYPES[type][1]
+    if corps == "Terre" and type in ("pose", "roulage"):
+        mult = 1.5                       # se poser sur Terre est trivial : prime d'appoint, pas un défi
+    return int(round(CONTRATS_BASE * DIFFICULTE[corps] * mult / 500.0)) * 500
 
 
 def _vivier(u):
@@ -51,7 +54,9 @@ def _vivier(u):
                 continue
             if type in ("pose", "roulage") and u.par_nom[corps].gazeux:
                 continue
-            if (type, corps) not in prises:
+            if (type, corps) not in prises \
+                    and not any(TYPES[type][0] + corps in v.drapeaux for v in u.vaisseaux):
+                # déjà réalisé par un vaisseau en vol : pas une offre (elle serait remplie d'emblée)
                 possibilities.append((type, corps))
     if not possibilities:                            # tout a été fait : l'historique repart à zéro
         u.contrats_faits = []

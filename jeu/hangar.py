@@ -100,7 +100,8 @@ class SceneHangar:
         if not self.u.piece_debloquee(cle):
             ident = CATALOGUE[cle].debloque_par
             titre = next((m.titre for m in MISSIONS if m.ident == ident), ident)
-            self.message = t("Pièce verrouillée : accomplis la mission « {titre} ».", titre=titre)
+            self.message = t("Pièce verrouillée : accomplis la mission « {titre} ».",
+                             titre=t(titre))
             return
         if len(self.cles) >= 40:
             return
@@ -567,7 +568,7 @@ class SceneHangar:
             if m.carburant:
                 infos.append(t("Carburant {v} kg", v=fmt_nombre(m.carburant)))
             if m.description:
-                infos.append(m.description)
+                infos.append(t(m.description))
             infos.append(t("Suppr ou ✕ = retirer · ↑ ↓ ou ▲ ▼ = déplacer"))
             for info in infos:
                 y = texte_multiligne(surf, info, (x + 16, y), self.ld - 32, 12, GRIS)

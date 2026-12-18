@@ -106,6 +106,7 @@ class Application:
 
     def nouvelle_partie(self, bac_a_sable):
         self.tuto = None
+        reglages.STATS.clear()          # une nouvelle carrière : les compteurs repartent de zéro
         self.univers = Univers(bac_a_sable)
         self.aller_hangar()
 
@@ -113,7 +114,7 @@ class Application:
         self.tuto = None
         try:
             self.univers = sauvegarde.charger()
-        except (OSError, ValueError, KeyError, IndexError) as e:
+        except (OSError, ValueError, KeyError, IndexError, AttributeError) as e:
             print("Chargement impossible :", e)
             return
         self.aller_vol()

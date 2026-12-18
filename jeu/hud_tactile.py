@@ -107,11 +107,19 @@ class HudTactile(Hud):
             b.append(Bouton((xc - 124, M, 52, 44), "◀", lambda: u.changer_acceleration(-1), 20))
             b.append(Bouton((xc + 72, M, 52, 44), "▶", lambda: u.changer_acceleration(+1), 20))
             self.rect_temps = pygame.Rect(xc - 66, M, 132, 44)
-        else:
+        elif droite_boutons - gauche_panneau >= 184:
             xc = gauche_panneau + 92
             b.append(Bouton((xc - 92, M, 44, 44), "◀", lambda: u.changer_acceleration(-1), 20))
             b.append(Bouton((xc + 48, M, 44, 44), "▶", lambda: u.changer_acceleration(+1), 20))
             self.rect_temps = pygame.Rect(xc - 46, M, 92, 44)
+        else:
+            # écran étroit et « Vaisseau »/« Pilote » sur la ligne : les temps descendent
+            # d'une rangée (sous ☰), sinon ▶ tombe sous le menu Pilote et devient injoignable
+            y_t = M + 48
+            x_t = l - MX - 184
+            b.append(Bouton((x_t, y_t, 44, 44), "◀", lambda: u.changer_acceleration(-1), 20))
+            b.append(Bouton((x_t + 140, y_t, 44, 44), "▶", lambda: u.changer_acceleration(+1), 20))
+            self.rect_temps = pygame.Rect(x_t + 48, y_t, 92, 44)
         b.append(Bouton(self.rect_temps, "", sc.temps_normal))
         self.cadran = None
         if a is None:

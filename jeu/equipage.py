@@ -33,9 +33,13 @@ def embarquer(u, v):
     """Au lancement : la réserve remplit les places libres du vaisseau."""
     n = min(max(0, v.places() - len(v.equipage)), len(u.reserve))
     if n:
-        v.equipage = v.equipage + u.reserve[:n]
+        qui = u.reserve[:n]
         del u.reserve[:n]
-        u.dire(t("{nom} a embarqué", nom=v.nom), VERT, 5)
+        v.equipage = v.equipage + qui
+        if n == 1:
+            u.dire(t("{nom} a embarqué", nom=qui[0]), VERT, 5)
+        else:
+            u.dire(t("{n} astronautes ont embarqué", n=n), VERT, 5)
 
 
 def rendre(u, v):
