@@ -432,6 +432,13 @@ class Tutoriel:
         """True pour le scénario du hangar : sa bulle doit y suivre le joueur."""
         return self.s.ident == "hangar"
 
+    def _passer(self):
+        """Le bouton « Passer » ; les missions historiques, elles, ne se sautent pas."""
+        e = self.etape
+        if e.fini is not None and self.s.genre == "mission":
+            return
+        self.suivant()
+
     def suivant(self):
         """Étape suivante ; après la dernière, le scénario est terminé."""
         if self.k + 1 >= len(self.s.etapes):
@@ -554,7 +561,10 @@ class Tutoriel:
             entrees.append((t("Liste des missions") if mission else t("Liste des tutos"),
                             lambda: app.aller_menu(page)))
         else:
-            entrees.append((t("Suivant ›") if e.fini is None else t("Passer"), self.suivant))
+            if e.fini is None:
+                entrees.append((t("Suivant ›"), self.suivant))
+            elif self.s.genre != "mission":      # une mission historique ne se saute pas
+                entrees.append((t("Passer"), self._passer))
             entrees.append((t("Recommencer"), lambda: demarrer(app, self.s.ident)))
             entrees.append((t("Quitter"), lambda: app.aller_menu(page)))
         marge = 34 if tactile else 22

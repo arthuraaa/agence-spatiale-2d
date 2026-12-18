@@ -117,7 +117,8 @@ la tête de la fusée, avant de pouvoir lancer).
 ## Scénarios
 
 Le bouton **Scénarios** du menu propose de rejouer de grandes missions, avec moins d'aide
-que les tutoriels : chaque objectif dit quoi faire, à toi de trouver comment.
+que les tutoriels : chaque objectif dit quoi faire, à toi de trouver comment. Une mission
+historique ne se saute pas : pas de bouton « Passer », il faut vraiment la remplir.
 
 - **Spoutnik 1 (1957)** : mettre le premier satellite en orbite.
 - **Vostok 1 (1961)** : le tour de la Terre de Gagarine, puis le retour en parachute. Sa fusée

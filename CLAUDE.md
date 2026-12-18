@@ -157,6 +157,10 @@ compilé d'un APK « donneur » (ancien, non aligné sur 16 Ko) et `verifier_paq
   penchée et s'écrase).
 - Textes des bulles : `[[avec les aides|sans les aides]]` et `{COMMANDE}` (clavier ou
   doigt), mis en forme par `tutoriel.formater`.
+- `Tutoriel.suivant()` est appelé à la fois par le bouton de la bulle ET par la validation
+  des conditions (`maj`) : une garde ne doit JAMAIS y entrer — elle vit dans `_passer`
+  (le bouton « Passer », qui n'existe pas sur les missions historiques). Sinon les missions
+  scriptées restent bloquées à l'étape 2 (test_scenarios l'attrape).
 - Missions : suivre les **pièces de commande** (leur `proprietaire`), pas les noms des
   vaisseaux, qui changent à chaque amarrage et séparation.
 - Page Réussites (menu.py) pleine : 31 jalons = onze rangées de 24 px, le maximum est 33

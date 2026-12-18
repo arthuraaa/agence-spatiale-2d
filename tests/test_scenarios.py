@@ -339,6 +339,23 @@ def horizons():
     return app
 
 
+def test_mission_ne_se_saute_pas():
+    """Les boutons d'avance de la bulle ne doivent pas valider une mission sans la jouer
+    (v1.27.0 : quatre taps « Suivant » marquaient Spoutnik 1 réussie, fusée au pas de tir)."""
+    for s in tutoriel.PAR_ID.values():
+        if s.genre != "mission":
+            continue
+        app = nouvelle(s.ident)
+        for _ in s.etapes:
+            e = app.tuto.etape
+            if e.fini is None:
+                app.tuto.suivant()             # « Suivant › » : les étapes de texte passent
+            else:
+                app.tuto._passer()             # « Passer » : une mission doit le refuser
+            assert not app.tuto.termine, \
+                "%s : mission marquée réussie sans avoir décollé" % s.ident
+
+
 def test_missions_jouees_jusquau_bout():
     for nom in ("spoutnik", "vostok", "gemini", "apollo13", "apollo11", "salyut", "luna2",
                 "apollo_soyouz", "voyager2", "cassini", "horizons"):
@@ -390,6 +407,7 @@ def test_interface():
 
 if __name__ == "__main__":
     test_interface()
+    test_mission_ne_se_saute_pas()
     test_missions_jouees_jusquau_bout()
     for f in ("sauvegarde.json", "reglages.json"):
         if os.path.exists(f):
