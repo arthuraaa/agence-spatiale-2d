@@ -317,7 +317,7 @@ class Compositeur:
         import pygame
         try:
             c = pygame.mixer.Channel(CANAL0 + canal)
-            c.set_volume(max(0.0, min(1.0, volume * VOLUME)))
+            c.set_volume(max(0.0, min(1.0, volume * VOLUME * (1.0 - 0.6 * sons.RETRAIT))))
             c.play(son, fade_ms=fondu)
             self.notes_jouees += 1
         except pygame.error:

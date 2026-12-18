@@ -21,15 +21,21 @@ from array import array
 
 from . import reglages
 
-VERSION = 1             # à augmenter quand une recette change : le cache est alors refait
+VERSION = 2             # à augmenter quand une recette change : le cache est alors refait
 FREQ = 22050            # échantillons par seconde (largement assez pour ces sons)
-BOUCLES = ("moteur", "vent", "rcs", "rentree", "ambiance")   # sons joués en continu, chacun sur son canal
+BOUCLES = ("moteur", "moteur_vide", "vent", "rcs", "rentree", "ambiance",
+           "rover", "foreuse")   # sons joués en continu, chacun sur son canal
 ANTI_RAFALE = {"clic": 0.04, "alerte": 1.2, "explosion": 0.3, "bip": 0.08}   # délai mini (s)
+RECETTES_ECHO = ("separation", "amarrage", "pose")   # impacts : sec dans le vide, écho dans l'air
+MASTER = 0.7            # gain général : laisse de la marge quand les sons s'additionnent
+RETRAIT = 0.0           # la musique se retire quand l'explosion ou la rentrée grondent (0 à 1)
+AIR = True              # le vaisseau actif est dans l'air (choisi par l'écran de vol)
 
 ACTIF = False
-_sons = {}              # nom -> pygame.mixer.Sound
+_sons = {}              # nom -> [pygame.mixer.Sound] : trois prises (hauteur et volume varient)
+_prise = {}             # nom -> dernière prise jouée (jamais deux fois la même d'affilée)
 _canaux = {}            # boucle -> canal réservé
-_volumes = {}           # boucle -> volume actuel (lissé)
+_volumes = {}           # boucle -> volume actuel (lissé, sans le gain MASTER)
 _dernier = {}           # bruitage -> instant du dernier déclenchement
 
 
@@ -228,15 +234,77 @@ def _succes():
     return _normaliser(out, 0.55)
 
 
-RECETTES = {"moteur": _moteur, "vent": _vent, "rcs": _rcs, "rentree": _rentree, "ambiance": _ambiance,
-            "separation": _separation, "explosion": _explosion, "amarrage": _amarrage,
-            "parachute": _parachute, "pose": _pose, "clic": _clic, "bip": _bip,
+def _moteur_vide():
+    """Le même moteur, dans le vide : seulement le grondement grave, bien étouffé."""
+    fondu = _duree(0.2)
+    b = _bruit(_duree(1.2) + fondu, 1)
+    grave = _normaliser(_passe_bas(_passe_bas(_passe_bas(b, 0.012), 0.03), 0.05), 1.0)
+    return _normaliser(_boucler(grave, fondu), 0.7)
+
+
+def _rover():
+    """Roulement du rover : ronron grave qui houle, posé sur un tic régulier de roue."""
+    n = _duree(2.0)
+    b = _bruit(n, 11)
+    roule = _normaliser(_passe_bas(b, 0.02), 1.0)
+    houle = [0.6 + 0.4 * math.sin(2.0 * math.pi * i / _duree(0.9)) for i in range(n)]
+    toc = [1.0 if (i % _duree(0.5)) < _duree(0.015) else 0.0 for i in range(n)]
+    tic = _mul(_sinus(75.0, n), _passe_bas(toc, 0.4))
+    return _normaliser(_boucler(_somme((0.8, _mul(roule, houle)), (0.4, tic)), _duree(0.15)), 0.6)
+
+
+def _foreuse():
+    """La foreuse : grésillement régulier posé sur un tournevis grave."""
+    n = _duree(1.0)
+    b = _bruit(n, 12)
+    grese = _normaliser(_passe_haut(_passe_bas(b, 0.5), 0.12), 1.0)
+    tremie = [0.55 + 0.45 * math.sin(2.0 * math.pi * i / _duree(0.25)) for i in range(n)]
+    moteur = _sinus(95.0, n)
+    return _normaliser(_boucler(_somme((0.6, _mul(grese, tremie)), (0.45, moteur)), _duree(0.08)), 0.5)
+
+
+def _avec_echo(x, f1, f2):
+    """Ajoute deux répétitions affaiblies : l'écho léger d'un impact dans l'air."""
+    d1, d2 = _duree(0.07), _duree(0.13)
+    out = list(x) + [0.0] * max(d1, d2)
+    for i in range(len(x)):
+        out[i + d1] += x[i] * f1
+    for i in range(len(x)):
+        out[i + d2] += x[i] * f2
+    return out
+
+
+def _separation_air():
+    return _normaliser(_avec_echo(_separation(), 0.32, 0.15), 0.85)
+
+
+def _amarrage_air():
+    return _normaliser(_avec_echo(_amarrage(), 0.30, 0.14), 0.75)
+
+
+def _pose_air():
+    return _normaliser(_avec_echo(_pose(), 0.34, 0.16), 0.75)
+
+
+RECETTES = {"moteur": _moteur, "moteur_vide": _moteur_vide, "vent": _vent, "rcs": _rcs,
+            "rentree": _rentree, "ambiance": _ambiance,
+            "separation": _separation, "separation_air": _separation_air,
+            "explosion": _explosion, "amarrage": _amarrage, "amarrage_air": _amarrage_air,
+            "parachute": _parachute, "pose": _pose, "pose_air": _pose_air,
+            "rover": _rover, "foreuse": _foreuse, "clic": _clic, "bip": _bip,
             "alerte": _alerte, "succes": _succes}
 
 
-def fabriquer_wav(nom):
-    """Le son `nom` au format .wav (mono, 16 bits), en mémoire."""
-    echantillons = array("h", [int(max(-1.0, min(1.0, v)) * 32767) for v in RECETTES[nom]()])
+def fabriquer_wav(nom, prise=0):
+    """Le son `nom`, prise 0..2 : la hauteur (±3 %) et le volume (±2 dB) varient un
+    peu, pour que deux déclenchements de suite ne sonnent jamais pareil."""
+    x = RECETTES[nom]()
+    ton = 1.0 if nom in BOUCLES else 2.0 ** ((prise - 1) * 0.05)   # les boucles gardent leur raccord
+    gain = (0.79, 1.0, 1.26)[prise]
+    if ton != 1.0:
+        n2 = int(len(x) / ton)
+        x = [x[int(i * ton)] if i * ton < len(x) else 0.0 for i in range(n2)]
+    echantillons = array("h", [int(max(-1.0, min(1.0, v * gain)) * 32767) for v in x])
     tampon = io.BytesIO()
     with wave.open(tampon, "wb") as w:
         w.setnchannels(1)
@@ -261,7 +329,13 @@ def _dossier_cache():
 
 def cache_complet():
     dossier = _dossier_cache()
-    return dossier is not None and all(os.path.exists(os.path.join(dossier, n + ".wav")) for n in RECETTES)
+    if dossier is None:
+        return False
+    for nom in RECETTES:
+        for prise in range(3):
+            if not os.path.exists(os.path.join(dossier, "%s_%d.wav" % (nom, prise))):
+                return False
+    return True
 
 
 CANAUX_MUSIQUE = 6          # canaux réservés à la musique (musique.py), juste après les boucles
@@ -282,18 +356,21 @@ def initialiser():
         return False
     dossier = _dossier_cache()
     for nom in RECETTES:
-        chemin = os.path.join(dossier, nom + ".wav") if dossier else None
-        try:
-            if chemin and os.path.exists(chemin):
-                _sons[nom] = pygame.mixer.Sound(chemin)
-                continue
-            donnees = fabriquer_wav(nom)
-            if chemin:
-                with open(chemin, "wb") as f:
-                    f.write(donnees)
-            _sons[nom] = pygame.mixer.Sound(io.BytesIO(donnees))
-        except Exception as e:
-            print("Son « %s » indisponible :" % nom, e)
+        _sons[nom] = []
+        for prise in range(3):
+            chemin = os.path.join(dossier, "%s_%d.wav" % (nom, prise)) if dossier else None
+            try:
+                if chemin and os.path.exists(chemin):
+                    son = pygame.mixer.Sound(chemin)
+                else:
+                    donnees = fabriquer_wav(nom, prise)
+                    if chemin:
+                        with open(chemin, "wb") as f:
+                            f.write(donnees)
+                    son = pygame.mixer.Sound(io.BytesIO(donnees))
+                _sons[nom].append(son)
+            except Exception as e:
+                print("Son « %s » prise %d indisponible :" % (nom, prise), e)
     ACTIF = bool(_sons)
     return ACTIF
 
@@ -309,17 +386,40 @@ def suspendre(oui):
         pass
 
 
+def environ_air(air):
+    """Renseigne si le vaisseau actif est dans l'air : les impacts y sonnent avec un écho."""
+    global AIR
+    AIR = bool(air)
+
+
+def maj_retrait(dt):
+    """Fait retomber le retrait de la musique quand l'explosion a fini de gronder."""
+    global RETRAIT
+    RETRAIT = max(0.0, RETRAIT - dt * 0.8)
+
+
 def jouer(nom, volume=1.0):
-    """Joue un bruitage une fois (sauf si le son est coupé)."""
+    """Joue un bruitage une fois (sauf si le son est coupé) : une prise jamais deux
+    fois la même d'affilée, donc deux déclenchements ne sonnent jamais pareil."""
+    global RETRAIT
+    if nom == "explosion":
+        RETRAIT = 1.0                             # la musique se retire devant l'explosion
+    if nom in RECETTES_ECHO and AIR and nom + "_air" in RECETTES:
+        nom = nom + "_air"                        # impact dans l'air : écho léger
     if not ACTIF or reglages.SON == "aucun" or nom not in _sons:
         return
     maintenant = time.time()
     if maintenant - _dernier.get(nom, 0.0) < ANTI_RAFALE.get(nom, 0.02):
         return
     _dernier[nom] = maintenant
-    canal = _sons[nom].play()
+    prises = _sons[nom]
+    prise = random.randrange(len(prises))
+    if prise == _prise.get(nom) and len(prises) > 1:
+        prise = (prise + 1) % len(prises)
+    _prise[nom] = prise
+    canal = prises[prise].play()
     if canal is not None:
-        canal.set_volume(volume)
+        canal.set_volume(volume * MASTER)
 
 
 def regler_boucle(nom, volume, dt=1.0 / 60.0):
@@ -334,12 +434,15 @@ def regler_boucle(nom, volume, dt=1.0 / 60.0):
             return
         import pygame
         canal = pygame.mixer.Channel(BOUCLES.index(nom))
-        canal.play(_sons[nom], loops=-1)
+        canal.play(_sons[nom][0], loops=-1)
         canal.set_volume(0.0)
         _canaux[nom], _volumes[nom] = canal, 0.0
     v = _volumes[nom] + (volume - _volumes[nom]) * min(1.0, 8.0 * dt)
     _volumes[nom] = v
-    canal.set_volume(v)
+    canal.set_volume(v * MASTER)
+    if nom == "rentree" and volume > 0.3:         # la rentrée gronde : la musique se retire
+        global RETRAIT
+        RETRAIT = max(RETRAIT, volume * 0.6)
 
 
 def silence_boucles(sauf=("ambiance",)):

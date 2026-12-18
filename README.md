@@ -150,11 +150,16 @@ Comme les tutoriels, les scénarios se jouent à part (ta carrière n'est pas to
 ## Sons
 
 Tous les sons sont fabriqués par le code (bruit filtré, sinus, enveloppes) : aucun fichier
-audio. Boucles : moteur (plus sourd dans le vide), vent dans l'atmosphère, souffle du RCS,
-grondement de la rentrée atmosphérique, et une nappe d'ambiance. Bruitages : séparation
-d'étage, explosion, amarrage, parachute,
-atterrissage, alertes, mission réussie, clic des boutons. Au premier lancement, les sons
-sont préparés une fois (quelques secondes sur téléphone) puis gardés dans `cache_sons/`.
+audio. Boucles : moteur (qui s'étouffe en haute atmosphère, remplacé par sa version sourde du
+vide), vent dans l'atmosphère, souffle du RCS, grondement de la rentrée atmosphérique,
+**roulement du rover** et **grésillement de la foreuse**, et une nappe d'ambiance.
+Bruitages : séparation d'étage, explosion, amarrage, parachute, atterrissage, alertes,
+mission réussie, clic des boutons — chacun en **trois prises** (hauteur et volume varient
+un peu : jamais deux fois le même son de suite), et les impacts sonnent avec un **écho dans
+l'air**, secs dans le vide. Un gain général laisse de la marge quand les sons s'additionnent,
+et la musique se retire pendant l'explosion et la rentrée.
+Au premier lancement, les sons sont préparés une fois (quelques secondes sur téléphone) puis
+gardés dans `cache_sons/`.
 Une **musique d'ambiance** est composée en direct par le jeu (nappes, basse et cloches sur une
 gamme où rien ne sonne faux) : calme au menu, entraînante au décollage, rêveuse en orbite,
 mystérieuse autour de la Lune et des planètes. Elle ne se répète jamais tout à fait.

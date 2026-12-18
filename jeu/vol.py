@@ -4,7 +4,7 @@ from math import hypot, inf
 import time
 import pygame
 from .constantes import (BLANC, GRIS, GRIS_FONCE, CYAN, VERT, ROUGE, JAUNE, ORANGE,
-                         ACCEL_MAX_PHYSIQUE,
+                         ACCEL_MAX_PHYSIQUE, ROULER_VMAX,
                          NOEUD_CLIC, NOEUD_SENSIBILITE, NOEUD_PAS_MOLETTE,
                          NOEUD_RAYON_POIGNEE_TACTILE, NOEUD_CLIC_TACTILE, TOLERANCE_DOIGT)
 from .rendu import Camera, dessiner_monde, objet_sous_souris, chaleur_rentree
@@ -12,6 +12,7 @@ from .hud import Hud
 from .hud_tactile import HudTactile, LIBELLES_CAM, LIBELLES_REF
 from .tactile import Doigts
 from . import plateforme, reglages, sons, triche, album, bases, stations
+from . import energie as mod_energie
 from .corps import Corps
 from .interface import fmt_masse, texte, texte_multiligne, panneau, Bouton, fmt_nombre, police
 from .missions import MISSIONS
@@ -150,6 +151,8 @@ class SceneVol:
         if getattr(self.hud, "alerte", False):            # « Freinage : MAINTENANT »
             sons.jouer("alerte", 0.7)
         moteur = vent = rcs = rentree = 0.0
+        rover = foreuse = 0.0
+        part_air = 0.0
         dans_l_air = False
         if a is not None and self.panneau != "pause" and a.mode == "physique":
             c = a.corps
@@ -157,7 +160,8 @@ class SceneVol:
             rho = c.densite(alt) if alt < c.atm_h else 0.0
             dans_l_air = rho > 0.02
             if a.poussee_et_debit(rho / 1.225)[0] > 0.0:
-                moteur = (0.3 + 0.7 * a.gaz) * (1.0 if dans_l_air else 0.5)   # étouffé dans le vide
+                moteur = 0.3 + 0.7 * a.gaz
+                part_air = max(0.0, min(1.0, rho / 0.15))  # 1 dans l'air, 0 en haute atmosphère
             cmd = u.commandes
             if a.rcs and (cmd.avant or cmd.cote) and a.mono() > 0.0:
                 rcs = 0.5
@@ -173,12 +177,22 @@ class SceneVol:
                 self.cam.tremble = chaleur
             else:
                 self.cam.tremble = 0.0
+        elif a is not None and a.mode == "pose" and self.panneau != "pause":
+            rover = min(1.0, abs(getattr(a, "vitesse_sol", 0.0)) / ROULER_VMAX) * 0.7
+            if a.foreuse()[0] > 0.0:
+                from jeu.energie import foreuse_alimentee
+                foreuse = 0.55 if foreuse_alimentee(u, a) else 0.0
         else:
             self.cam.tremble = 0.0
-        sons.regler_boucle("moteur", moteur, dt)
+        sons.environ_air(dans_l_air)
+        sons.maj_retrait(dt)
+        sons.regler_boucle("moteur", moteur * part_air, dt)
+        sons.regler_boucle("moteur_vide", moteur * (1.0 - part_air) * 0.8, dt)
         sons.regler_boucle("vent", vent, dt)
         sons.regler_boucle("rcs", rcs, dt)
         sons.regler_boucle("rentree", rentree, dt)
+        sons.regler_boucle("rover", rover, dt)
+        sons.regler_boucle("foreuse", foreuse, dt)
         sons.regler_boucle("ambiance", 0.15 if dans_l_air else 0.35, dt)
 
     def changer_son(self):
