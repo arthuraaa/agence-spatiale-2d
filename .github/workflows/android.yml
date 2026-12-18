@@ -98,16 +98,10 @@ jobs:
               "platform-tools" "platforms;android-36" "build-tools;37.0.0"
           fi
 
-      - name: Construire l'APK de test
-        run: |
-          buildozer android debug || {
-            echo "== Échec : voici le AndroidManifest.xml généré, pour le diagnostic =="
-            cat .buildozer/android/platform/build-*/dists/*/src/main/AndroidManifest.xml || true
-            exit 1
-          }
-
       # La clé d'envoi ne vit jamais dans le dépôt : elle arrive décodée d'un
       # secret GitHub (AGENCY_CLE_B64) et le mot de passe d'un autre (AGENCY_MDP).
+      # Elle sert à signer l'APK de test ET l'AAB : une seule signature pour tout,
+      # donc les mises à jour s'installent sans désinstallation.
       - name: Préparer la clé d'envoi (depuis les secrets)
         env:
           CLE_B64: ${{ secrets.AGENCY_CLE_B64 }}
@@ -118,6 +112,32 @@ jobs:
             exit 1
           fi
           echo "$CLE_B64" | base64 -d > ~/.agence-spatiale/cle-envoi.jks
+
+      - name: Construire l'APK de test
+        run: |
+          buildozer android debug || {
+            echo "== Échec : voici le AndroidManifest.xml généré, pour le diagnostic =="
+            cat .buildozer/android/platform/build-*/dists/*/src/main/AndroidManifest.xml || true
+            exit 1
+          }
+
+      # L'APK de buildozer est signé avec une clé debug régénérée à chaque build :
+      # Android refuserait de l'installer par-dessus une version déjà là
+      # (« Application non installée »). On re-signe avec la clé d'envoi,
+      # identique à l'AAB (alias « envoi », mot de passe = AGENCY_MDP).
+      - name: Signer l'APK de test avec la clé d'envoi
+        env:
+          MDP: ${{ secrets.AGENCY_MDP }}
+        run: |
+          SDK="$HOME/.buildozer/android/platform/android-sdk"
+          APKSIGNER=$(ls "$SDK"/build-tools/*/apksigner | sort -V | tail -1)
+          for apk in bin/*.apk; do
+            "$APKSIGNER" sign --ks "$HOME/.agence-spatiale/cle-envoi.jks" \
+              --ks-key-alias envoi --ks-pass "pass:$MDP" --key-pass "pass:$MDP" \
+              --out "$apk.a-signe" "$apk"
+            mv "$apk.a-signe" "$apk"
+            "$APKSIGNER" verify --print-certs "$apk" | head -2
+          done
 
       # P4A_RELEASE_* : variables lues par python-for-android pour signer l'AAB
       # (alias « envoi », mot de passe identique au magasin de clés).
