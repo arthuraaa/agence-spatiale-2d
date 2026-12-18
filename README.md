@@ -177,6 +177,10 @@ noir profond, un horizon qui tire sur l'orange quand le Soleil est bas, et une b
 au ras du sol. Les planètes avec air portent une couche de **nuages qui dérive** par rapport
 au sol ; la Terre a des **eaux claires le long des côtes** et, la nuit, les **lumières des
 villes** s'allument sur la face sombre.
+Les moteurs montrent leurs **diamants de Mach** dans l'air dense et laissent au sol une
+**traînée de fumée** qui flotte quelques secondes ; le **halo du Soleil** est un dégradé
+pré-rendu ; les anneaux de Saturne sont dessinés en **annelets** avec leur division, et leur
+face nuit s'assombrit avec la planète.
 Le tout est calibré pour rester fluide sur téléphone (cache borné, aucun re-traitement
 par image).
 

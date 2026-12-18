@@ -71,6 +71,8 @@ class Univers:
         self.bruits = []                  # bruitages à jouer (l'écran de vol les consomme)
         self.tutoriel = None              # identifiant du tutoriel joué dans cet univers (jamais sauvegardé)
         self.effets = []                  # explosions
+        self.fumee = []                   # traînée de fumée du décollage (jamais sauvegardée :
+        self.fumee_chrono = 0.0           #   le retour 30 s repart sans fumée)
         self.drapeaux_sol = []            # drapeaux plantés : [{"corps", "longitude", "t"}]
         self.photos_demandees = []        # photos à prendre au prochain dessin (pose, amarrage)
         self.commandes = Commandes()

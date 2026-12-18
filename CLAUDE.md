@@ -181,7 +181,8 @@ compilé d'un APK « donneur » (ancien, non aligné sur 16 Ko) et `verifier_paq
 - `Univers.avancer` tourne pour chaque vaisseau à chaque cran : n'y rien ajouter de coûteux
   (`energie.concerne` répond « non » en un parcours pour un vaisseau ordinaire).
 - Tout nouvel état de la partie doit passer par `sauvegarde.univers_vers_dict` : sinon le
-  « retour 30 s » de la triche (qui s'en sert) le perd.
+  « retour 30 s » de la triche (qui s'en sert) le perd. Exception volontaire : la traînée de
+  fumée (`u.fumee`, jamais sérialisée) — le retour 30 s repart sans fumée (`test_moteurs` le surveille).
 - Sons : les canaux 0 à 9 sont réservés (boucles, puis musique : `sons.CANAUX_MUSIQUE`).
 - APK rapide : dans `private.tar`, chaque dossier doit avoir sa propre entrée, avant ses
   fichiers (sinon l'appli se ferme au démarrage).

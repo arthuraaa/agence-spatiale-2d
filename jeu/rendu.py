@@ -464,6 +464,14 @@ def _flamme(surf, P, demi_ouv, yb, l, flamme, vide):
                                                 P(g * .5, yb - lf * .6)])
     pygame.draw.polygon(surf, (255, 255, 240), [P(-demi_ouv * .22, yb), P(demi_ouv * .22, yb),
                                                 P(g * .3, yb - lf * .32)])
+    if vide < 0.6:                                # diamants de Mach dans l'air dense
+        for k in range(3):
+            fk = 0.18 + 0.24 * k + 0.04 * random.random()
+            wd = demi_ouv * (1.0 - fk * 0.9)
+            hd = l * 0.11 * (1.0 - fk * 0.5)
+            pygame.draw.polygon(surf, (255, 255, 240),
+                                [P(0, yb - lf * fk + hd), P(wd * 0.8, yb - lf * fk),
+                                 P(0, yb - lf * fk - hd), P(-wd * 0.8, yb - lf * fk)])
 
 
 def _fumee(surf, P, yb, l, z, vide):
@@ -920,11 +928,81 @@ def _villes_de(c):
     return _VILLES[c.nom]
 
 
-def _blit_couche(surf, cam, c, sx, sy, rp, ang_ref, base, cache, prefixe="", budget=8_000_000):
-    """Blit une couche carrée pré-rendue (texture du corps, nuages) : agrandie au bon
-    diamètre, tournée selon l'angle voulu et le miroir de la caméra. Clé quantisée
+_ANNEAUX = {}      # nom du corps -> texture annulaire pré-rendue (stries + division)
+
+
+def _anneaux_de(c):
+    """La texture annulaire d'un corps, générée au besoin (None sans anneaux)."""
+    if c.anneaux is None:
+        return None
+    if c.nom not in _ANNEAUX:
+        _ANNEAUX[c.nom] = _texture_anneaux(c)
+    return _ANNEAUX[c.nom]
+
+
+def _texture_anneaux(c):
+    """Les anneaux en annelets : l'opacité varie finement avec le rayon (stries,
+    division de Cassini, fondus aux bords). Une passe par pixel, une fois pour toutes
+    (les cercles concentriques de pygame laissent des failles qu'on voit en pointillés)."""
+    n = 256
+    centre = n / 2.0
+    R = centre - 1.0
+    r_int, r_ext = c.anneaux[0], c.anneaux[1]
+    coul = c.anneaux[2]
+    phi = (crc32(c.nom.encode("utf-8")) % 997) / 997.0 * 0.9
+    alphas = []
+    for d in range(int(R) + 1):
+        f = (d / R * r_ext - r_int) / (r_ext - r_int)
+        if f <= 0.0 or f >= 1.0:
+            alphas.append(0)
+            continue
+        dense = 0.65 + 0.35 * sin(f * 34.0 + phi)
+        if 0.72 < f < 0.82:
+            dense *= 0.10                            # la division de Cassini
+        if f < 0.06:
+            dense *= f / 0.06                        # fondu au bord interne
+        if f > 0.94:
+            dense *= (1.0 - f) / 0.06                # fondu au bord externe
+        alphas.append(int(235 * max(0.0, min(1.0, dense))))
+    tex = pygame.Surface((n, n), pygame.SRCALPHA)
+    for y in range(n):
+        dy = y - centre + 0.5
+        for x in range(n):
+            d = int(hypot(x - centre + 0.5, dy))
+            a = alphas[d] if d < len(alphas) else 0
+            if a > 0:
+                tex.set_at((x, y), (coul[0], coul[1], coul[2], a))
+    return tex
+
+
+_HALO = None       # disque dégradé du halo solaire (pré-rendu une fois)
+
+
+def _halo_solaire():
+    """Le halo du Soleil : une photosphère opaque entourée d'une lueur crème qui
+    s'éteint en douceur (pré-rendu une fois, blité à l'échelle ensuite)."""
+    global _HALO
+    if _HALO is None:
+        n = 128
+        _HALO = pygame.Surface((n, n), pygame.SRCALPHA)
+        R = n / 2.0 - 1.0
+        for r in range(int(R), 0, -1):
+            f = r / R
+            a = 255 if f < 0.45 else int(255 * ((1.0 - f) / 0.55) ** 1.6)
+            pygame.draw.circle(_HALO, (255, 214, 120, a), (n // 2, n // 2), r)
+    return _HALO
+
+
+def _blit_couche(surf, cam, c, sx, sy, rp, ang_ref, base, cache, prefixe="", budget=8_000_000,
+                 taille_base=TEX_PLANETE):
+    """Blit une couche carrée pré-rendue (texture du corps, nuages, halo) : agrandie au
+    bon diamètre, tournée selon l'angle voulu et le miroir de la caméra. Clé quantisée
     (taille par 16 px, angle par 2°) : image stable = aucun calcul."""
+    l, h = surf.get_size()
+    if sx + rp < 0 or sx - rp > l or sy + rp < 0 or sy - rp > h:
+        return                                    # la couche est entièrement hors écran
     taille = max(16, (int(2.0 * rp) + 15) // 16 * 16)
+    taille = min(taille, int(max(l, h) * 1.5))    # jamais plus grand que l'écran (halo proche)
     dx, dy = cam.direction_ecran(cos(ang_ref), sin(ang_ref))
     deg = degrees(atan2(dy, dx))
     # rotation à appliquer à la couche (flippée si miroir) pour que le détail
@@ -936,7 +1014,7 @@ def _blit_couche(surf, cam, c, sx, sy, rp, ang_ref, base, cache, prefixe="", bud
     if tex is None:
         if cam._mx < 0:
             base = pygame.transform.flip(base, True, False)
-        tex = pygame.transform.rotozoom(base, ang, taille / TEX_PLANETE)
+        tex = pygame.transform.rotozoom(base, ang, taille / taille_base)
         cache[cle] = tex
         # budget mémoire : comme pour les ombres, la plus ancienne sort en premier
         pixels = sum(t.get_width() * t.get_height() for t in cache.values())
@@ -1073,12 +1151,14 @@ def _dessiner_corps(surf, u, cam, c, fond):
     else:
         soleil_x, soleil_y = cam.direction_ecran(-bx, -by)        # direction du Soleil à l'écran
         if c.etoile:
-            for k, f in ((2.2, 0.12), (1.6, 0.25), (1.25, 0.5)):
-                disque(surf, melange(fond, c.couleur, f), sx, sy, rp * k)
+            _blit_couche(surf, cam, c, sx, sy, rp * 2.2, 0.0, _halo_solaire(),
+                         _TEXTURES_ECRAN, "h", taille_base=128)
         if c.anneaux:
-            disque(surf, c.anneaux[2], sx, sy, rp * c.anneaux[1])
-            disque(surf, melange(c.anneaux[2], NOIR, 0.45), sx, sy, rp * (c.anneaux[0] + c.anneaux[1]) / 2)
-            disque(surf, fond, sx, sy, rp * c.anneaux[0])
+            if rp >= 14:                          # annelets pré-rendus, division de Cassini
+                _blit_couche(surf, cam, c, sx, sy, rp * c.anneaux[1], 0.0,
+                             _anneaux_de(c), _TEXTURES_ECRAN, "a")
+            else:
+                disque(surf, c.anneaux[2], sx, sy, rp * c.anneaux[1])
         if c.atm_h > 0 and hypot(cam.x - bx, cam.y - by) > c.R + c.atm_h:
             # halo atmosphérique, vu de l'espace seulement : de l'intérieur, les
             # disques recouvriraient tout l'écran et écraseraient le dégradé du ciel
@@ -1108,8 +1188,9 @@ def _dessiner_corps(surf, u, cam, c, fond):
                 brume *= jour_b
                 if brume > 0.1:
                     ciel = c.couleur_ciel
-                    try:
-                        gfxdraw.filled_polygon(surf, [(int(x), int(y)) for x, y in pts_terrain],
+                    try:                      # silhouette grossière : SDL_gfx ralentit
+                        pts_b = pts_terrain[::8]          #   sur les polygones longs
+                        gfxdraw.filled_polygon(surf, [(int(x), int(y)) for x, y in pts_b],
                                                (ciel[0], ciel[1], ciel[2], int(60 * brume)))
                     except (OverflowError, pygame.error):
                         pass
@@ -1179,6 +1260,8 @@ def _dessiner_corps(surf, u, cam, c, fond):
                 a0 = atan2(-soleil_y, -soleil_x)                  # direction de la nuit
                 # avec air : l'ombre gagne le halo, et le terminateur s'orange
                 r_ombre = max(rp, (c.R + c.atm_h) * cam.zoom) if c.atm_h > 0 else rp
+                if c.anneaux:
+                    r_ombre = max(r_ombre, rp * c.anneaux[1])   # la nuit gagne les anneaux
                 _ombre_nuit(surf, sx, sy, r_ombre, a0, crepuscule=c.atm_h > 0)
             if c.villes and 25.0 < rp <= TEX_RMAX:    # les villes s'allument côté nuit
                 _lumiere_villes(surf, u, cam, c)
@@ -1536,6 +1619,35 @@ def _ombre_portee(surf, u, cam, v, g):
         pass
 
 
+def _vieillir_fumee(u, dt_r):
+    """Fait vieillir la traînée de fumée (temps réel : les bouffées flottent dans l'air)."""
+    fumee = getattr(u, "fumee", None)
+    if not fumee:
+        return
+    for k in range(len(fumee) - 1, -1, -1):
+        fx, fy, age, vx, vy, ti = fumee[k]
+        age += dt_r
+        if age > 4.0:
+            fumee.pop(k)
+        else:
+            frein = 1.0 - 0.3 * dt_r
+            fumee[k] = (fx + vx * dt_r, fy + vy * dt_r, age, vx * frein, vy * frein, ti)
+
+
+def _dessiner_fumee(surf, u, cam):
+    """La traînée de fumée du décollage : bouffées grises qui s'éloignent du pied du
+    moteur, grandissent et pâlissent."""
+    for fx, fy, age, vx, vy, ti in getattr(u, "fumee", []):
+        sx, sy = cam.vers_ecran(fx, fy)
+        r = max(2.0, ti * 2.6 * cam.zoom * (0.5 + 1.4 * age))
+        if -r < sx < cam.l + r and -r < sy < cam.h + r:
+            try:
+                gfxdraw.filled_circle(surf, int(sx), int(sy), int(r),
+                                      (150, 150, 156, int(80 * (1.0 - age / 4.0))))
+            except (OverflowError, pygame.error):
+                pass
+
+
 def _dessiner_vaisseaux(surf, u, cam, temps_reel):
     a = u.actif
     for v in u.vaisseaux:
@@ -1557,6 +1669,18 @@ def _dessiner_vaisseaux(surf, u, cam, temps_reel):
             if v.mode == "physique" and v.gaz > 0 and (v.carburant_actif()[0] > 0 or
                                                       v.carburant_boosters()[0] > 0):
                 flamme = v.gaz
+                fumee = getattr(u, "fumee", None)
+                if fumee is not None and rho > 0.25:      # traînée dans l'air dense
+                    u.fumee_chrono += temps_reel or 1.0 / 60.0
+                    while u.fumee_chrono > 0.075 and len(fumee) < 40:
+                        u.fumee_chrono -= 0.075
+                        nx, ny = cos(v.angle), sin(v.angle)
+                        fumee.append((ax - nx * g.longueur * 0.5
+                                      + (random.random() - 0.5) * g.longueur * 0.4,
+                                      ay - ny * g.longueur * 0.5
+                                      + (random.random() - 0.5) * g.longueur * 0.4,
+                                      0.0, -nx * 22.0 + (random.random() - 0.5) * 10.0,
+                                      -ny * 22.0 + (random.random() - 0.5) * 10.0, 1.0))
             # éclairage solaire : le vaisseau s'assombrit du côté nuit, comme les planètes
             e = u.etat(v)
             bx, by = u.position_corps(v.corps)
@@ -1718,6 +1842,7 @@ def _halo_rentree(surf, u):
 
 def dessiner_monde(surf, u, cam, temps_reel=0.0):
     """Dessine toute la scène spatiale."""
+    _vieillir_fumee(u, temps_reel if temps_reel > 0.0 else 1.0 / 60.0)
     fond = _fond(surf, u, cam)
     for c in u.corps:
         _dessiner_corps(surf, u, cam, c, fond)
@@ -1743,6 +1868,7 @@ def dessiner_monde(surf, u, cam, temps_reel=0.0):
         _marqueurs_approche(surf, cam, u, u.approche_plan, BLEU_PLAN)
     if a is not None and a.noeud is not None and a.troncons:
         cam.poignees = dessiner_noeud(surf, u, cam, a)
+    _dessiner_fumee(surf, u, cam)
     _dessiner_vaisseaux(surf, u, cam, temps_reel)
     _dessiner_effets(surf, u, cam)
     _halo_rentree(surf, u)
