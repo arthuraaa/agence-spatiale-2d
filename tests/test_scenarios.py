@@ -38,9 +38,9 @@ def tourner(app, jusqua, chaque=None, limite=60 * 60 * 60):
         k += 1
     raise AssertionError("délai dépassé à l'étape %s" % etape(app))
 
-def pilote_auto(app, prog):
+def pilote_auto(app, prog, limite=60 * 60 * 60):
     app.univers.lancer_pilote(prog)
-    tourner(app, lambda a: a.univers.pilote is None)
+    tourner(app, lambda a: a.univers.pilote is None, limite=limite)
 
 def vitesse_sol(u, v):
     x, y, vx, vy = u.etat(v); w = v.corps.vitesse_rotation
@@ -249,7 +249,9 @@ def gemini():
     pilote_auto(app, pilote.MiseEnOrbite())
     tourner(app, lambda a: etape(a) == 3)
     journal = lambda txt: print("   t=%6.0f s  étape %s  %s" % (u.t, etape(app), txt))
-    pilote_auto(app, pilote.RendezVous(g7)); journal("l'aide s'arrête : plus de port")
+    # l'aide va maintenant jusqu'au vol en formation (~50 m) : trois heures de jeu au plus
+    pilote_auto(app, pilote.RendezVous(g7), limite=60 * 60 * 60 * 3)
+    journal("l'aide s'arrête en vol en formation")
     def approcher(a):
         """Vol en formation à la main : viser Gemini 7 à une allure qui décroît."""
         u = a.univers; v = u.actif

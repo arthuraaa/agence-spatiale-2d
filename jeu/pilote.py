@@ -1613,7 +1613,8 @@ def planifier_rendez_vous(u, v, cible):
 
 
 class RendezVous(Programme):
-    """Tout seul jusqu'au port de la cible : départ, croisière, puis amarrage."""
+    """Tout seul jusqu'à la cible : départ, croisière, puis amarrage — ou vol en formation
+    à ~40 m si personne n'a de port d'amarrage (Gemini 6A/7, capsule en détresse)."""
     nom = "rendez-vous"
 
     def __init__(self, cible):
@@ -1650,11 +1651,47 @@ class RendezVous(Programme):
                     return False
                 u.accel = 0
                 u.cible = c
-                self.etape, self.sous = "amarrage", Amarrage(c)
+                if v.ports_libres() and c.ports_libres():
+                    self.etape, self.sous = "amarrage", Amarrage(c)
+                else:
+                    self.etape = "approche"      # sans port : vol en formation
                 return True
             u.accel = _accel_pour(self.t_rencontre - 20.0 - u.t)
             return True
+        if self.etape == "approche":
+            return self._approche(u, v, c)
         return self.sous.piloter(u, v)
+
+    def _approche(self, u, v, c):
+        """Sans port d'amarrage : comme l'approche d'amarrage, vitesse voulue qui décroît
+        vers la cible et poussée sur l'écart complet de vitesse (la dérive de travers ne
+        s'accumule pas) ; à moins de 60 m on ne fait qu'annuler la dérive, pilote rendu
+        à ~40 m pour le vol en formation."""
+        if poussee_max(v) <= 0.0:
+            v.gaz = 0.0
+            u.dire(t("Rendez-vous : plus de carburant pour l'approche"), (255, 150, 60), 5)
+            return False
+        u.accel = 0                      # approche en temps réel, comme l'amarrage
+        e1, e2 = u.etat(v), u.etat(c)
+        dx, dy, dvx, dvy = e2[0] - e1[0], e2[1] - e1[1], e2[2] - e1[2], e2[3] - e1[3]
+        d = hypot(dx, dy) or 1e-6
+        if d < 50.0 and hypot(dvx, dvy) < 0.8:       # en place : vol en formation
+            v.gaz = 0.0
+            v.sas = "stab"
+            u.dire(t("Rendez-vous : à {m:.0f} m de {nom}, vol en formation",
+                     m=d, nom=t(c.nom)), (120, 230, 140), 6)
+            return False
+        v.sas = "pilote"
+        voulue = max(0.0, min(20.0, (d - 40.0) / 50.0))   # 20 m/s de loin, 0 à 40 m
+        # dv est la vitesse de la cible relativement à moi : la mienne, c'est -dv
+        besoin_x, besoin_y = voulue * dx / d + dvx, voulue * dy / d + dvy
+        besoin = hypot(besoin_x, besoin_y)
+        cap = atan2(besoin_y, besoin_x)
+        v.cap_pilote = cap
+        f = poussee_max(v) / v.masse()
+        v.gaz = 0.0 if abs(angle_pi(v.angle - cap)) > 0.15 else \
+            min(1.0, besoin / (f * 0.5))       # poussée dosée sur l'écart, sans plancher
+        return True
 
 
 # =============================================================================
@@ -1691,12 +1728,18 @@ def actions(u, v):
                     lambda: planifier_retour(u, v)))
     cible = u.cible
     if cible is not None and not isinstance(cible, Corps) and cible.corps is c and v.mode != "pose" \
-            and cible.mode != "pose" and v.ports_libres() and cible.ports_libres():
+            and cible.mode != "pose":
         e1, e2 = u.etat(v), u.etat(cible)
-        if hypot(e1[0] - e2[0], e1[1] - e2[1]) < 5000.0:
-            out.append((t("Amarrage automatique"), lambda: u.lancer_pilote(Amarrage(cible))))
+        d = hypot(e1[0] - e2[0], e1[1] - e2[1])
+        if v.ports_libres() and cible.ports_libres():
+            if d < 5000.0:
+                out.append((t("Amarrage automatique"), lambda: u.lancer_pilote(Amarrage(cible))))
+            elif o is not None and o.elliptique and v.noeud is None and cible.mode == "rails":
+                out.append((t("Rendez-vous et amarrage"), lambda: u.lancer_pilote(RendezVous(cible))))
         elif o is not None and o.elliptique and v.noeud is None and cible.mode == "rails":
-            out.append((t("Rendez-vous et amarrage"), lambda: u.lancer_pilote(RendezVous(cible))))
+            # sans port d'amarrage (capsule en détresse, Gemini...) : rendez-vous en
+            # formation, le pilote s'arrête à portée et rend la main
+            out.append((t("Rendez-vous"), lambda: u.lancer_pilote(RendezVous(cible))))
     if isinstance(cible, Corps) and o is not None and o.elliptique and v.noeud is None and \
             (cible.parent is c or (c.parent is not None and cible.parent is c.parent and cible is not c)):
         out.append((t("Transfert vers {corps}", corps=t(cible.nom)),

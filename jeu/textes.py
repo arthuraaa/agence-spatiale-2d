@@ -709,6 +709,8 @@ TOUT = {
     "Rendez-vous : aucune trajectoire trouvée": {"fr": "Rendez-vous : aucune trajectoire trouvée", "en": "Rendezvous: no trajectory found"},
     "Rendez-vous planifié : passage à {km:.1f} km de {corps} ({dv:+.0f} m/s)": {"fr": "Rendez-vous planifié : passage à {km:.1f} km de {corps} ({dv:+.0f} m/s)", "en": "Rendezvous planned: closest approach {km:.1f} km from {corps} ({dv:+.0f} m/s)"},
     "Rendez-vous manqué ({km:.0f} km) : relance-le pour corriger": {"fr": "Rendez-vous manqué ({km:.0f} km) : relance-le pour corriger", "en": "Rendezvous missed ({km:.0f} km): run it again to correct"},
+    "Rendez-vous : à {m:.0f} m de {nom}, vol en formation": {"fr": "Rendez-vous : à {m:.0f} m de {nom}, vol en formation", "en": "Rendezvous: {m:.0f} m from {nom}, formation flight"},
+    "Rendez-vous : plus de carburant pour l'approche": {"fr": "Rendez-vous : plus de carburant pour l'approche", "en": "Rendezvous: out of propellant for the close approach"},
     "Arrêter le pilote ({nom})": {"fr": "Arrêter le pilote ({nom})", "en": "Stop autopilot ({nom})"},
     "Mise en orbite": {"fr": "Mise en orbite", "en": "Reach orbit"},
     "Exécuter la manœuvre": {"fr": "Exécuter la manœuvre", "en": "Execute maneuver"},

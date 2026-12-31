@@ -483,6 +483,9 @@ Le bouton **Pilote** (touche `G` sur PC) propose ce qui est utile sur le moment 
   une rencontre (transfert au bon angle de phase, ou orbite de phasage si l'on est à la même
   altitude), l'exécute, avance le temps pendant la croisière, puis enchaîne sur l'amarrage.
   Depuis le pas de tir, décollage compris, Hermès rejoint ainsi la station tout seul.
+- **Rendez-vous** (cible sans port d'amarrage : capsule en détresse, Gemini…) : même
+  rencontre, puis approche au moteur jusqu'à ~40 m, dérive annulée : le pilote rend la main
+  en vol en formation — assez près pour évacuer l'astronaute d'une capsule en détresse.
 - **Amarrage automatique** (cible à moins de 5 km) : approche au moteur principal jusqu'à
   25 m devant le port libre de la cible, puis ligne droite finale au RCS, de plus en plus
   doucement. Il faut un port libre de chaque côté.

@@ -5,7 +5,7 @@ os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
 os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 sys.path.insert(0, os.path.dirname(__file__))
-from math import hypot, atan2
+from math import hypot, atan2, cos, sin
 from jeu.univers import Univers
 from jeu.vaisseau import construire
 from jeu import pilote, reglages
@@ -82,6 +82,52 @@ def test_amarrage_auto_sur_port_lateral():
         "pas amarré sur le port latéral"
     assert station.mono() == mono_station, \
         "la station a brûlé du monergol APRÈS l'amarrage (%.1f -> %.1f)" % (mono_station, station.mono())
+
+
+def test_rendez_vous_sans_port():
+    """Gemini 6A/7 : aucun des deux vaisseaux n'a de port. L'option « Rendez-vous » reste
+    proposée (sans amarrage), le pilote amène à portée de vol en formation, annule la
+    dérive et rend la main ; la cible, elle, n'a pas bougé."""
+    reglages.AIDES = True
+    u = Univers(bac_a_sable=True)
+    station = u.vaisseaux[0]
+    x, y, vx, vy = u.etat(station)
+    r = hypot(x, y)
+
+    def sur_l_orbite(nom, arc):
+        """Vaisseau sans port sur l'orbite de la station, déplacé de `arc` m le long
+        (position ET vitesse tournées, sinon l'orbite devient excentrique)."""
+        ang = arc / r
+        c, s = cos(ang), sin(ang)
+        v = construire(nom, ["capsule", "reservoir_s", "moustique"], u.terre)
+        v.x, v.y = x * c - y * s, x * s + y * c
+        v.vx, v.vy = vx * c - vy * s, vx * s + vy * c
+        u.vaisseaux.append(v)
+        u._mettre_sur_rails(v, (v.x, v.y, v.vx, v.vy))
+        return v
+
+    cible = sur_l_orbite("Cible", 10000.0)
+    chasseur = sur_l_orbite("Chasseur", -10000.0)
+    u.actif = chasseur
+    u.cibler(cible)
+    actions = [lib for lib, _ in pilote.actions(u, chasseur)]
+    assert not chasseur.ports_libres() and not cible.ports_libres(), "personne n'a de port"
+    assert "Rendez-vous" in actions, actions
+    assert "Rendez-vous et amarrage" not in actions, actions
+    t0, horloge = u.t, time.time()
+    u.lancer_pilote(pilote.RendezVous(cible))
+    ok = laisser_piloter(u, 2_000_000)
+    a = u.actif
+    d = distance(u, a, cible)
+    e1, e2 = u.etat(a), u.etat(cible)
+    derive = hypot(e1[2] - e2[2], e1[3] - e2[3])
+    print("   sans port : rendez-vous à %.0f m, dérive %.2f m/s, en %.0f s de jeu (%.0f s de calcul)" % (
+        d, derive, u.t - t0, time.time() - horloge))
+    assert ok, "le pilote doit rendre la main : %s" % [m[0] for m in u.messages[-3:]]
+    assert d < 200.0, "vol en formation à %.0f m" % d
+    assert derive < 1.0, "dérive de %.2f m/s à la fin" % derive
+    assert cible in u.vaisseaux and cible.mode == "rails", "la cible ne doit pas bouger"
+    assert not a.detruit
 
 
 def test_rendez_vous_depuis_le_sol():
@@ -207,5 +253,6 @@ if __name__ == "__main__":
     test_interface_carburant_et_carte()
     test_amarrage_proche()
     test_amarrage_auto_sur_port_lateral()
+    test_rendez_vous_sans_port()
     test_rendez_vous_depuis_le_sol()
     print("--- amarrage, carburant, carte : OK")
