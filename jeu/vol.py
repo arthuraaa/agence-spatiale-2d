@@ -7,12 +7,13 @@ from .constantes import (BLANC, GRIS, GRIS_FONCE, CYAN, VERT, ROUGE, JAUNE, ORAN
                          ACCEL_MAX_PHYSIQUE, ROULER_VMAX,
                          NOEUD_CLIC, NOEUD_SENSIBILITE, NOEUD_PAS_MOLETTE,
                          NOEUD_RAYON_POIGNEE_TACTILE, NOEUD_CLIC_TACTILE, TOLERANCE_DOIGT)
-from .rendu import Camera, dessiner_monde, objet_sous_souris, chaleur_rentree
+from .rendu import Camera, dessiner_monde, objet_sous_souris, chaleur_rentree, teinte_plein_ecran
 from .hud import Hud
 from .hud_tactile import HudTactile, LIBELLES_CAM, LIBELLES_REF
 from .tactile import Doigts
 from . import plateforme, reglages, sons, triche, album, bases, stations
 from . import energie as mod_energie
+from . import chocs as mod_chocs
 from .corps import Corps
 from .interface import fmt_masse, texte, texte_multiligne, panneau, Bouton, fmt_nombre, police
 from .missions import MISSIONS
@@ -97,6 +98,7 @@ class SceneVol:
         self.boutons = []              # boutons du panneau ouvert
         self.glisse = None             # poignée de nœud en cours de déplacement
         self.temps_reel = 0.0
+        self.chocs = mod_chocs.Chocs()     # secousse, arrêt sur image, bouffées (temps réel)
         a = self.u.actif
         if a is None:
             self.u.vaisseau_suivant()
@@ -174,9 +176,9 @@ class SceneVol:
                 # même formule que le plasma (rendu) : la coque rougeoye, ça gronde et ça vibre
                 chaleur = chaleur_rentree(rho, v_air)
                 rentree = min(0.9, 1.1 * chaleur) if chaleur > 0.25 else 0.0
-                self.cam.tremble = chaleur
+                self.chocs.plancher(0.43 * chaleur)     # ± 3 px comme avant, par le traumatisme
             else:
-                self.cam.tremble = 0.0
+                self.chocs.plancher(0.0)
         elif a is not None and a.mode == "pose" and self.panneau != "pause":
             rover = min(1.0, abs(getattr(a, "vitesse_sol", 0.0)) / ROULER_VMAX) * 0.7
             if a.foreuse()[0] > 0.0:
@@ -548,6 +550,9 @@ class SceneVol:
     # ------------------------------------------------------------ mise à jour
     def maj(self, dt):
         self._sons(dt)
+        self.chocs.maj(dt)                         # temps réel des effets, avant les nouveaux chocs
+        while self.u.impacts:                       # les moments forts de la simulation (jeu/chocs.py)
+            self.chocs.frapper(**self.u.impacts.pop(0))
         self.app.historique.enregistrer(self.u, time.monotonic())    # pour « revenir en arrière »
         if self.appui_horloge is not None:           # appui long sur l'horloge : menu secret
             ident, debut = self.appui_horloge
@@ -608,19 +613,32 @@ class SceneVol:
             self.cam.zoomer(1.0 + 1.5 * dt)
         if touches[pygame.K_PAGEDOWN]:
             self.cam.zoomer(1.0 / (1.0 + 1.5 * dt))
-        if self.panneau is None:
+        # arrêt sur image : sur un gros choc, la simulation marque une pause de quelques
+        # centièmes de seconde ; la secousse, les bouffées et l'interface restent en temps réel
+        if self.panneau is None and not self.chocs.en_arret():
             u.avancer(dt)
+        self.cam.tremble = self.chocs.trauma
+        self.cam.echelle = self.chocs.echelle()
         self.cam.suivre(u, dt)
 
     # ----------------------------------------------------------------- dessin
     def dessiner(self, surf):
         l, h = surf.get_size()
         self.cam.taille(l, h)
-        dessiner_monde(surf, self.u, self.cam, getattr(self, "dt_image", 1.0 / 60.0))
+        dessiner_monde(surf, self.u, self.cam, getattr(self, "dt_image", 1.0 / 60.0),
+                       bouffees=self.chocs.bouffees, flexion=self.chocs.flexion)
         while self.u.photos_demandees:           # photo APRÈS le monde, AVANT le HUD
             genre, corps = self.u.photos_demandees.pop(0)
             album.prendre(surf, genre, corps)
+        voile = self.chocs.voile()               # éclair ou teinte d'un gros choc, sur le monde
+        if voile is not None:
+            teinte_plein_ecran(surf, voile[0], voile[1])
         self.hud.dessiner(surf, self.u, self.cam)
+        # pendant un arrêt sur image, l'image figée de l'explosion reste lisible : ni menu
+        # « VAISSEAU PERDU » ni bulle « OUPS ! » avant la fin du gel
+        crash = self.u.perdu and self.u.actif is None
+        gele = crash and self.chocs.en_arret()
+        perdu = crash and not gele
         self.boutons = []
         if self.panneau == "missions":
             self._panneau_missions(surf, l, h)
@@ -634,10 +652,9 @@ class SceneVol:
             self._panneau_equipage(surf, l, h)
         elif self.panneau == "options":
             self._panneau_options(surf, l, h)
-        elif self.u.perdu and self.u.actif is None and self.app.tuto is None:
+        elif perdu and self.app.tuto is None:
             self._panneau_perdu(surf, l, h)
-        if self.app.tuto is not None and self.panneau is None:     # bulle du tutoriel
-            perdu = self.u.perdu and self.u.actif is None
+        if self.app.tuto is not None and self.panneau is None and not gele:     # bulle du tutoriel
             # après un crash, l'écran n'écoute plus que ses propres boutons : « Réessayer » y va
             self.app.tuto.dessiner(surf, self, self.boutons if perdu else self.hud.boutons,
                                    self.hud.boutons + self.hud.boutons_popup)

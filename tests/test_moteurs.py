@@ -168,9 +168,39 @@ def test_budget():
     assert par_image < 25.0, "une image Saturne ne doit pas dépasser 25 ms"
 
 
+def test_fumee_reste_pres_de_la_fusee():
+    """La traînée reste autour de la fusée : ses bouffées vivent dans le repère du sol.
+    (Rangées en coordonnées absolues, elles restaient sur place pendant que la Terre,
+    à 3 km/s autour du Soleil, emportait la fusée : aucune n'était jamais visible.)"""
+    from math import cos, sin, pi, hypot
+    u = Univers(bac_a_sable=True)
+    u.lancer("Fumeur", ["capsule", "reservoir_m", "alize"])
+    v = u.actif
+    v.x, v.y = (u.terre.R + 300.0) * cos(pi / 2), (u.terre.R + 300.0) * sin(pi / 2)
+    v.mode = "physique"                       # la physique tourne : la Terre file sur son orbite
+    v.gaz = 1.0
+    cam = Camera()
+    cam.taille(400, 300)
+    cam.zoom = 3.0
+    surf = pygame.Surface((400, 300)).convert()
+    for _ in range(60):                       # une seconde de montée, moteur allumé
+        u.avancer(1 / 60)
+        cam.x, cam.y = u.position_absolue(v)
+        rendu.dessiner_monde(surf, u, cam, 1.0 / 60.0)
+    assert len(u.fumee) >= 8, "pas de traînée : %d bouffée(s)" % len(u.fumee)
+    ax, ay = u.position_absolue(v)
+    g = v.geometrie()
+    bx, by = ax - cos(v.angle) * g.longueur * 0.5, ay - sin(v.angle) * g.longueur * 0.5
+    d = sorted(hypot(x - bx, y - by) for x, y in (rendu.position_fumee(u, f) for f in u.fumee))
+    print("   traînée : %d bouffées, de %.0f à %.0f m du pied de la fusée" % (len(d), d[0], d[-1]))
+    assert d[0] < 30.0, "la plus jeune bouffée est à %.0f m du pied" % d[0]
+    assert d[-1] < 250.0, "la plus ancienne bouffée est à %.0f m : la traînée est abandonnée" % d[-1]
+
+
 if __name__ == "__main__":
     test_diamants_mach()
     test_fumee()
+    test_fumee_reste_pres_de_la_fusee()
     test_halo()
     test_anneaux()
     test_budget()

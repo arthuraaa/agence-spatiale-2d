@@ -187,12 +187,23 @@ Les moteurs montrent leurs **diamants de Mach** dans l'air dense et laissent au 
 **traînée de fumée** qui flotte quelques secondes ; le **halo du Soleil** est un dégradé
 pré-rendu ; les anneaux de Saturne sont dessinés en **annelets** avec leur division, et leur
 face nuit s'assombrit avec la planète.
+Les **impacts ont du poids** : amarrage, séparation, largage de boosters, ouverture du
+parachute, atterrissage et explosion donnent chacun leur **secousse de caméra** (des sinus
+sous une valeur qui s'épuise en temps réel, pas un tirage au sort par image), un **arrêt sur
+image** de 50 ou 110 ms pour les plus gros, une **bouffée** (étincelles à l'amarrage, gaz de
+séparation, poussière teintée par la couleur du sol à l'atterrissage), un **tassement** bref
+du vaisseau au contact et, pour l'explosion seule, un voile blanc et un léger zoom. Deux
+impacts qui se chevauchent gardent une seule échéance : le jeu reprend toujours au rythme
+d'avant, et les secousses s'éteignent même arrêt sur image.
 Le tout est calibré pour rester fluide sur téléphone (cache borné, aucun re-traitement
 par image).
 
 ## Options et triche
 
-Le menu **Options** réunit le son, les aides au pilotage et la triche. Depuis le menu
+Le menu **Options** réunit le son, les aides au pilotage et la triche. Les lignes
+**Secousses de caméra** (fortes / réduites / aucune) et **Flashs d'impact** (oui / non)
+atténuent les effets d'impact pour ceux que ça fatigue ; avec tout réduit, le son, la
+poussière et le tassement restent pour marquer le contact. Depuis le menu
 principal, on y choisit aussi si la triche est autorisée en vol. En vol (☰ ou Échap, puis
 Options ; raccourci : **appui long sur l'horloge**, ou `F12` sur PC), la colonne TRICHE propose :
 revenir 30 s en arrière (le jeu photographie la partie toutes les 5 s), faire le plein,
@@ -564,6 +575,7 @@ jeu/album.py          l'album photo : captures des posés et amarrages (dossier 
 jeu/sauvegarde.py     sauvegarde JSON
 jeu/interface.py      texte, boutons, panneaux, formats (distances, durées)
 jeu/rendu.py          caméra et dessin du monde (planètes texturées, vaisseaux, trajectoires)
+jeu/chocs.py          effets d'impact : secousse, arrêt sur image, bouffées, tassement
 jeu/hud.py            instruments de vol
 jeu/vol.py, hangar.py, menu.py   les trois écrans
 jeu/plateforme.py     PC ou Android : mode tactile, taille de l'écran

@@ -506,11 +506,11 @@ def test_fumee_avance_du_dt():
     cam.taille(400, 300)
     cam.x, cam.y = u.position_absolue(u.actif)
     cam.zoom = 3.0
-    u.fumee = [(u.actif.x, u.actif.y, 0.0, 0.0, 0.0, 3.0)]          # une bouffée d'âge nul
+    u.fumee = [(u.terre, 0.0, u.terre.R, 0.0, 0.0, 0.0, 3.0)]      # une bouffée d'âge nul
     for _ in range(10):
         sc.maj(1 / 60.0)
         sc.dessiner(app.ecran)
-    age = u.fumee[0][2]
+    age = u.fumee[0][5]
     assert 0.01 < age < 10 * 1 / 60.0 + 0.01, \
         "la fumée a vieilli de %.2f s en 10 images (temps cumulé ?)" % age
 

@@ -72,7 +72,7 @@ def test_tremblement():
     u = Univers(bac_a_sable=True)
     cam = Camera()
     cam.taille(200, 100)
-    cam.tremble = 1.0
+    cam.tremble = 0.43                 # pleine chaleur de rentrée : traumatisme 0,43 (± 3 px)
     cam.suivre(u, 1.0 / 60.0)
     assert abs(cam._jx) <= 3.0 and abs(cam._jy) <= 3.0, "vibration de quelques pixels au plus"
     x0, y0 = cam.vers_ecran(0.0, 0.0)

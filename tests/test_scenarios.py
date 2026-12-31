@@ -399,6 +399,8 @@ def test_interface():
         if app.tuto.echec:
             break
     assert app.tuto.echec
+    while app.scene.chocs.en_arret():                   # arrêt sur image : la bulle attend la fin du gel
+        app.scene.maj(1 / 60)
     app.scene.dessiner(app.ecran)
     next(b for b in app.scene.boutons if b.libelle == "Réessayer").action()
     assert not app.tuto.echec and app.univers is not u and app.tuto.s.ident == "spoutnik"

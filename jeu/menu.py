@@ -111,9 +111,9 @@ class SceneMenu:
         texte(surf, pied, (l // 2, h - 28), 13, GRIS, ancre="c")
 
     def _page_options(self, surf, l, h, souris):
-        """Langue, son, aides au pilotage et triche. La triche elle-même s'utilise en vol."""
-        texte(surf, t("options_titre"), (l // 2, int(h * 0.30)), 20, BLANC, gras=True, ancre="c")
-        y0 = int(h * 0.30) + 26
+        """Langue, son, secousses, flashs, aides au pilotage et triche. La triche s'utilise en vol."""
+        texte(surf, t("options_titre"), (l // 2, int(h * 0.17)), 20, BLANC, gras=True, ancre="c")
+        y0 = int(h * 0.17) + 26                   # sept lignes : tout doit tenir en 540 px
 
         def langue_suivante():
             # auto -> français -> English -> auto
@@ -123,11 +123,15 @@ class SceneMenu:
         nom_langue = NOMS_LANGUE[reglages.LANGUE] if reglages.LANGUE else t("langue_auto")
         entrees = [(t("choix_langue", nom=nom_langue), langue_suivante),
                    (t("son", mode=t("son_" + reglages.SON)), reglages.changer_son),
+                   (t("secousses_options", etat=t("secousses_" + reglages.SECOUSSES)),
+                    reglages.changer_secousses),
+                   (t("flashs_options", etat=t("oui") if reglages.FLASHS else t("non")),
+                    reglages.basculer_flashs),
                    (t("aides_pilotage", etat=t("oui") if reglages.AIDES else t("non")), reglages.basculer_aides),
                    (t("triche_options", etat=t("triche_autorisee") if reglages.TRICHE else t("triche_desactivee")),
                     reglages.basculer_triche),
                    (t("apropos"), lambda: setattr(self, "vue", "apropos"))]
-        self.boutons = [Bouton((l // 2 - 170, y0 + 46 * k, 340, 40), lib, act, 16)
+        self.boutons = [Bouton((l // 2 - 170, y0 + 42 * k, 340, 38), lib, act, 16)
                         for k, (lib, act) in enumerate(entrees)]
         yt = y0 + 46 * len(entrees) + 6
         ou = t("triche_ou_tactile") if plateforme.TACTILE else t("triche_ou_pc")

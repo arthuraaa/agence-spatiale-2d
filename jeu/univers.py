@@ -33,6 +33,7 @@ from . import equipage as mod_equipage
 from . import energie as mod_energie
 from . import contrats as mod_contrats
 from . import stations as mod_stations
+from . import chocs as mod_chocs
 from . import relais as mod_relais
 from .textes import t
 
@@ -76,6 +77,8 @@ class Univers:
         self.fumee_chrono = 0.0           #   le retour 30 s repart sans fumée)
         self.drapeaux_sol = []            # drapeaux plantés : [{"corps", "longitude", "t"}]
         self.photos_demandees = []        # photos à prendre au prochain dessin (pose, amarrage)
+        self.impacts = []                 # moments forts à montrer à l'écran (jeu/chocs.py) :
+                                           # jamais sauvegardé, c'est un effet, pas un état
         self.commandes = Commandes()
         self.instantane = None            # état sauvegardé juste avant le dernier lancement
         self.approche = None              # plus courte approche de la cible
@@ -314,6 +317,8 @@ class Univers:
         self.effets.append({"corps": c, "r": hypot(e[0], e[1]),
                             "lon": atan2(e[1], e[0]) - c.angle_rotation(self.t),
                             "age": 0.0, "taille": max(6.0, v.geometrie().longueur)})
+        if not silencieux and v.controlable():
+            self.feedback("fort", "explosion", v)
         etait_actif = v is self.actif
         if v.equipage:
             self.perdus.extend(v.equipage)
@@ -425,7 +430,9 @@ class Univers:
             return
         from .vaisseau import indice_decoupleur_bas, porteurs_actifs
         if porteurs_actifs(v.pieces):                  # les boosters partent en premier
+            bas = v.geometrie().bas                    # le pied de la fusée, avant le largage
             self._larguer_boosters(v)
+            self.feedback("moyen", "largage", v, decalage=-bas)
             self.bruit("separation")
             self.dire(t("Boosters largués"), JAUNE, 3)
             self.stat("etages")
@@ -435,6 +442,7 @@ class Univers:
             self.dire(t("Aucun étage à séparer"), ORANGE, 3)
             return
         self._scinder(v, i, 1.2)
+        self.feedback("petit", "separation", v, decalage=v.geometrie().bas)   # l'articulation
         self.stat("etages")
         self.bruit("separation")
         self.dire(t("Séparation de l'étage"), JAUNE, 3)
@@ -454,8 +462,11 @@ class Univers:
         _, genre, i = min(js + ks)
         if genre == "jonction":
             autre = self._scinder(v, i, 0.4)
+            self.feedback("petit", "desamarrage", v, decalage=v.geometrie().bas)
         else:
             autre = self._separer_annexe(v, i)
+            ox, oy = self.position_absolue(autre)
+            self.feedback("petit", "desamarrage", v, x=ox, y=oy)
         v.separe_de, autre.separe_de = autre.id, v.id
         self.dire(t("Désamarrage de {nom}", nom=autre.nom), JAUNE, 4)
         self.bruit("amarrage")
@@ -548,6 +559,7 @@ class Univers:
             p.ouverture = 0.05
         self.dire(t("Parachute déployé"), VERT, 3)
         self.bruit("parachute")
+        self.feedback("petit", "parachute", v, decalage=v.geometrie().haut)
 
     def planter_drapeau(self):
         """Plante un drapeau à l'endroit où le vaisseau actif est posé (il reste après le départ)."""
@@ -572,6 +584,33 @@ class Univers:
     # ======================================================================
     # Nœud de manœuvre
     # ======================================================================
+    def feedback(self, palier, genre, v, decalage=0.0, x=None, y=None, couleur=None,
+                 tassement=0.0):
+        """Un moment fort à montrer (jeu/chocs.py) : l'écran de vol le traduit en secousse,
+        arrêt sur image, bouffées. Effet, pas état de la partie : jamais sauvegardé. Seul ce
+        qui passe près du vaisseau piloté compte : un choc à 100 km d'ici ne se voit pas.
+        `decalage` : point de l'événement le long de l'axe du vaisseau, depuis son centre (m)."""
+        if v is None or v.corps is None:
+            return
+        if x is None:
+            x, y = self.position_absolue(v)
+            x += cos(v.angle) * decalage
+            y += sin(v.angle) * decalage
+        force = 1.0
+        a = self.actif
+        if v is not a and a is not None:
+            ax, ay = self.position_absolue(a)
+            d = hypot(x - ax, y - ay)
+            if d > mod_chocs.PORTEE:
+                return
+            force = 0.5 + 0.5 * (1.0 - d / mod_chocs.PORTEE)
+        cx, cy = self.position_corps(v.corps)
+        lon, r = mod_chocs.au_sol(v.corps, (cx, cy), self.t, x, y)[:2]   # repère tournant du corps
+        self.impacts.append({"palier": palier, "genre": genre, "corps": v.corps, "lon": lon, "r": r,
+                             "force": force, "couleur": couleur, "tassement": tassement,
+                             "vaisseau": v.id})
+        del self.impacts[:-32]     # sans écran de vol (tests, simulations seules) : liste bornée
+
     def bruit(self, nom):
         """Demande un bruitage (la simulation ne joue rien elle-même)."""
         self.bruits.append(nom)
@@ -1140,6 +1179,11 @@ class Univers:
                 p.parachute, p.ouverture = "plie", 0.0
             v.drapeaux.add("pose:" + c.nom)
             self.stat("poses")
+            # le choc de la pose, en douceur ou franc, avec la poussière de l'endroit
+            ferme = -v_vert >= 0.5 * v_max
+            self.feedback("moyen" if ferme else "petit", "pose", v,
+                          decalage=-v.geometrie().bas, couleur=mod_chocs.poussiere_de(c.couleur_sol),
+                          tassement=0.05 if ferme else 0.03)
             if not self.tutoriel:                # photo du moment (hors tutoriels/scénarios)
                 self.photos_demandees.append(("pose", c.nom))
             if v is self.actif:
@@ -1365,6 +1409,7 @@ class Univers:
             recepteur.drapeaux.add("amarre:" + NOM_STATION)
         nom_b = annexe.nom
         etait_actif = self.actif is annexe
+        cx, cy = self.position_absolue(annexe)    # le point de contact, avant la fusion
         self._retirer(annexe)
         annexe.detruit = True
         if annexe.base:                       # une base qui s'amarre reste une base (fusionnée)
@@ -1372,6 +1417,7 @@ class Univers:
         mod_energie.fusionner(recepteur, annexe)  # la charge de l'annexe rejoint la nôtre
         if etait_actif:
             self.actif = recepteur                # on garde le contrôle du vaisseau qui reste
+        self.feedback("moyen", "amarrage", recepteur, x=cx, y=cy)
         self._vers_physique(recepteur, etat)
         recepteur.gaz = 0.0
         self.dire(t("Amarrage réussi avec {nom} !", nom=nom_b), VERT, 6)

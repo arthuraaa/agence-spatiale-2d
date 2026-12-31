@@ -16,11 +16,14 @@ from .constantes import (MIROIR_X, ZOOM_MIN, ZOOM_MAX, RAYON_GRAND_CERCLE, LONGI
                          COULEURS_TRAJECTOIRE, COULEURS_PLAN, BLEU_PLAN, NOEUD_RAYON_POIGNEE,
                          TEX_PLANETE, TEX_RMAX, PEINTURES, TEINTE_PEINTURE)
 from . import manoeuvre as mod_manoeuvre
+from . import chocs as mod_chocs
 from . import reglages
 from .orbite import TAU, INFINI, angle_pi
 from .corps import Corps
 from .textes import t
 from .interface import texte, fmt_distance, fmt_vitesse
+
+SECOUSSE_X, SECOUSSE_Y = 16.0, 10.0     # décalage maximal (px) d'une secousse de traumatisme 1
 
 
 def melange(c1, c2, f):
@@ -58,7 +61,9 @@ class Camera:
         self.rayon_poignee = NOEUD_RAYON_POIGNEE   # plus grand sur écran tactile
         self._c, self._s = 1.0, 0.0
         self._mx = -1.0 if MIROIR_X else 1.0
-        self.tremble = 0.0             # rentrée atmosphérique : la vue vibre (0 à 1)
+        self.tremble = 0.0             # traumatisme de secousse (0 à 1) : l'amplitude est son carré
+        self.echelle = 1.0             # coup de zoom d'un gros choc (1.0 = repos)
+        self._t = 0.0                  # horloge de la secousse : des sinusoïdes, jamais du hasard
         self._jx = self._jy = 0.0      # vibration de la frame courante, en pixels
 
     def taille(self, l, h):
@@ -133,11 +138,15 @@ class Camera:
         ecart = angle_pi(cible - self.angle)
         self.angle = angle_pi(self.angle + ecart * min(1.0, 6.0 * dt))
         self._c, self._s = cos(self.angle), sin(self.angle)
-        # une vibration unique par frame : tout le monde bouge ensemble (pas de lignes déchirées)
+        # une secousse unique par frame : tout le monde bouge ensemble (pas de lignes déchirées).
+        # Des sinusoïdes de fréquences non multiples, sous un traumatisme dont l'amplitude est
+        # le carré : un petit choc décale à peine, un gros secoue, et tout retombe tout seul.
+        # (Un tirage aléatoire par image fait un fourmillement, pas un choc.)
+        self._t += dt
         if self.tremble > 0.0:
-            a = 6.0 * self.tremble
-            self._jx = (random.random() - 0.5) * a
-            self._jy = (random.random() - 0.5) * a
+            s = self.tremble * self.tremble
+            self._jx = SECOUSSE_X * s * (0.6 * sin(self._t * 11.0) + 0.4 * sin(self._t * 23.0))
+            self._jy = SECOUSSE_Y * s * (0.6 * sin(self._t * 10.3 + 1.7) + 0.4 * sin(self._t * 21.7 + 3.4))
         else:
             self._jx = self._jy = 0.0
 
@@ -145,16 +154,18 @@ class Camera:
         dx, dy = ax - self.x, ay - self.y
         rx = dx * self._c + dy * self._s
         ry = -dx * self._s + dy * self._c
-        return (self.l / 2 + self._mx * rx * self.zoom + self._jx,
-                self.h / 2 - ry * self.zoom + self._jy)
+        z = self.zoom * self.echelle
+        return (self.l / 2 + self._mx * rx * z + self._jx,
+                self.h / 2 - ry * z + self._jy)
 
     def direction_ecran(self, dx, dy):
         """Transforme une direction du monde en direction à l'écran (y vers le bas)."""
         return self._mx * (dx * self._c + dy * self._s), -(-dx * self._s + dy * self._c)
 
     def vers_monde(self, sx, sy):
-        rx = (sx - self._jx - self.l / 2) / self.zoom * self._mx
-        ry = -(sy - self._jy - self.h / 2) / self.zoom
+        z = self.zoom * self.echelle
+        rx = (sx - self._jx - self.l / 2) / z * self._mx
+        ry = -(sy - self._jy - self.h / 2) / z
         return self.x + rx * self._c - ry * self._s, self.y + rx * self._s + ry * self._c
 
 
@@ -1629,20 +1640,40 @@ def _vieillir_fumee(u, dt_r):
     if not fumee:
         return
     for k in range(len(fumee) - 1, -1, -1):
-        fx, fy, age, vx, vy, ti = fumee[k]
+        corps, lon, r, vt, vr, age, ti = fumee[k]
         age += dt_r
         if age > 4.0:
             fumee.pop(k)
         else:
             frein = 1.0 - 0.3 * dt_r
-            fumee[k] = (fx + vx * dt_r, fy + vy * dt_r, age, vx * frein, vy * frein, ti)
+            fumee[k] = (corps, lon + vt * dt_r / max(r, 1.0), r + vr * dt_r,
+                        vt * frein, vr * frein, age, ti)
+
+
+def _au_monde(u, corps, lon, r):
+    """Position absolue d'un point rangé dans le repère tournant d'un corps : le corps a
+    tourné et parcouru son orbite depuis, le point est resté sur son sol."""
+    cx, cy = u.position_corps(corps)
+    ang = lon + corps.angle_rotation(u.t)
+    return cx + r * cos(ang), cy + r * sin(ang)
+
+
+def position_fumee(u, f):
+    """Position absolue d'une bouffée de la traînée de fumée."""
+    return _au_monde(u, f[0], f[1], f[2])
+
+
+def position_bouffee(u, b):
+    """Position absolue d'une bouffée de gaz, d'étincelles ou de poussière (jeu/chocs.py)."""
+    return _au_monde(u, b[0], b[1], b[2])
 
 
 def _dessiner_fumee(surf, u, cam):
     """La traînée de fumée du décollage : bouffées grises qui s'éloignent du pied du
     moteur, grandissent et pâlissent."""
-    for fx, fy, age, vx, vy, ti in getattr(u, "fumee", []):
-        sx, sy = cam.vers_ecran(fx, fy)
+    for f in getattr(u, "fumee", []):
+        sx, sy = cam.vers_ecran(*position_fumee(u, f))
+        age, ti = f[5], f[6]
         r = max(2.0, ti * 2.6 * cam.zoom * (0.5 + 1.4 * age))
         if -r < sx < cam.l + r and -r < sy < cam.h + r:
             try:
@@ -1652,7 +1683,7 @@ def _dessiner_fumee(surf, u, cam):
                 pass
 
 
-def _dessiner_vaisseaux(surf, u, cam, dt):
+def _dessiner_vaisseaux(surf, u, cam, dt, flexion=None):
     a = u.actif
     for v in u.vaisseaux:
         if v.detruit:
@@ -1678,13 +1709,15 @@ def _dessiner_vaisseaux(surf, u, cam, dt):
                     u.fumee_chrono += dt
                     while u.fumee_chrono > 0.075 and len(fumee) < 40:
                         u.fumee_chrono -= 0.075
+                        # rangée dans le repère tournant de la planète : la bouffée reste dans
+                        # l'air où le moteur l'a laissée (en absolu, la Terre file à 3 km/s)
                         nx, ny = cos(v.angle), sin(v.angle)
-                        fumee.append((ax - nx * g.longueur * 0.5
-                                      + (random.random() - 0.5) * g.longueur * 0.4,
-                                      ay - ny * g.longueur * 0.5
-                                      + (random.random() - 0.5) * g.longueur * 0.4,
-                                      0.0, -nx * 22.0 + (random.random() - 0.5) * 10.0,
-                                      -ny * 22.0 + (random.random() - 0.5) * 10.0, 1.0))
+                        fumee.append((v.corps,) + mod_chocs.au_sol(
+                            v.corps, u.position_corps(v.corps), u.t,
+                            ax - nx * g.longueur * 0.5 + (random.random() - 0.5) * g.longueur * 0.4,
+                            ay - ny * g.longueur * 0.5 + (random.random() - 0.5) * g.longueur * 0.4,
+                            -nx * 22.0 + (random.random() - 0.5) * 10.0,
+                            -ny * 22.0 + (random.random() - 0.5) * 10.0) + (0.0, 1.0))
             # éclairage solaire : le vaisseau s'assombrit du côté nuit, comme les planètes
             e = u.etat(v)
             bx, by = u.position_corps(v.corps)
@@ -1694,7 +1727,9 @@ def _dessiner_vaisseaux(surf, u, cam, dt):
             sn = hypot(bx + e[0], by + e[1]) or 1.0     # direction du Soleil à l'écran
             soleil_ecran = cam.direction_ecran(-(bx + e[0]) / sn, -(by + e[1]) / sn)
             _ombre_portee(surf, u, cam, v, g)
-            dessiner_pile(surf, v, g, (sx, sy), (dx * z, dy * z), (px * z, py * z), flamme,
+            kl, kw = flexion(v) if flexion is not None else (1.0, 1.0)   # tassement à la pose
+            dessiner_pile(surf, v, g, (sx, sy), (dx * z * kl, dy * z * kl),
+                          (px * z * kw, py * z * kw), flamme,
                           1.0 - min(1.0, rho / 1.225), jour=jour, soleil=soleil_ecran)
             # plasma de rentrée : la coque chauffe quand l'air est dense et la vitesse forte
             w = v.corps.vitesse_rotation
@@ -1844,7 +1879,37 @@ def _halo_rentree(surf, u):
     surf.blit(voile, (0, 0))
 
 
-def dessiner_monde(surf, u, cam, dt=1.0 / 60.0):
+def _dessiner_bouffees(surf, u, cam, bouffees):
+    """Gaz froid d'une séparation, étincelles d'un amarrage, poussière d'une pose : des
+    cercles qui s'éloignent, grandissent et pâlissent (temps réel, comme la fumée)."""
+    for b in bouffees:
+        sx, sy = cam.vers_ecran(*position_bouffee(u, b))
+        age, duree, taille, coul = b[5], b[6], b[7], b[8]
+        k = age / duree
+        r = max(1.0, taille * cam.zoom * (0.6 + 1.6 * k))
+        if -r < sx < cam.l + r and -r < sy < cam.h + r:
+            try:
+                gfxdraw.filled_circle(surf, int(sx), int(sy), int(r),
+                                      tuple(coul[:3]) + (int(170 * (1.0 - k)),))
+            except (OverflowError, pygame.error):
+                pass
+
+
+_teintes = {}                              # (l, h, couleur) -> surface pleine, une par écran
+
+
+def teinte_plein_ecran(surf, couleur, alpha):
+    """Voile d'un choc fort sur tout l'écran : éclair blanc bref, ou teinte orange (sans flashs)."""
+    l, h = surf.get_size()
+    voile = _teintes.get((l, h, couleur))
+    if voile is None:
+        voile = _teintes[(l, h, couleur)] = pygame.Surface((l, h)).convert()
+        voile.fill(couleur)
+    voile.set_alpha(max(0, min(255, int(alpha))))
+    surf.blit(voile, (0, 0))
+
+
+def dessiner_monde(surf, u, cam, dt=1.0 / 60.0, bouffees=None, flexion=None):
     """Dessine toute la scène spatiale (dt : temps écoulé depuis l'image précédente)."""
     _vieillir_fumee(u, dt)
     fond = _fond(surf, u, cam)
@@ -1877,7 +1942,9 @@ def dessiner_monde(surf, u, cam, dt=1.0 / 60.0):
     if a is not None and a.noeud is not None and a.troncons:
         cam.poignees = dessiner_noeud(surf, u, cam, a)
     _dessiner_fumee(surf, u, cam)
-    _dessiner_vaisseaux(surf, u, cam, dt)
+    if bouffees:
+        _dessiner_bouffees(surf, u, cam, bouffees)
+    _dessiner_vaisseaux(surf, u, cam, dt, flexion)
     _dessiner_effets(surf, u, cam)
     _halo_rentree(surf, u)
 

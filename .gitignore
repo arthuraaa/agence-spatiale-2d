@@ -4,6 +4,7 @@ __pycache__/
 
 # Fichiers écrits par le jeu en jouant sur PC
 sauvegarde.json
+album/
 reglages.json
 erreur.txt
 cache_sons/

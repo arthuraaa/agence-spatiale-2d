@@ -114,6 +114,8 @@ def test_crash_et_reessayer():
     v.vx, v.vy = -x / r * 250.0, -y / r * 250.0         # et pique droit vers le sol
     v.cache_etat = (None, None)
     assert jouer(sc, 20, lambda: app.tuto.echec), "le crash doit être détecté"
+    while sc.chocs.en_arret():                          # arrêt sur image : la bulle attend la fin du gel
+        sc.maj(1 / 60)
     sc.dessiner(app.ecran)
     libelles = [b.libelle for b in sc.boutons]
     assert "Réessayer" in libelles and "Quitter" in libelles, libelles

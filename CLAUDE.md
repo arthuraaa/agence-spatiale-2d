@@ -80,6 +80,7 @@ jeu/textes.py           textes du jeu en deux langues (fr/en) ; t("cle") choisit
 jeu/sauvegarde.py       sauvegarde JSON ; chemin_sauvegarde() = dossier où écrire
 jeu/plateforme.py       PC ou Android (sur_android()), mode tactile, taille logique de l'écran
 jeu/interface.py        texte, boutons, panneaux, formats     jeu/rendu.py   caméra et dessin
+jeu/chocs.py            effets d'impact : secousse, arrêt sur image, bouffées, tassement
 jeu/hud.py, hud_tactile.py   instruments (PC / tactile)       jeu/tactile.py  suivi des doigts
 jeu/vol.py, hangar.py, menu.py   les écrans                   jeu/polices/   DejaVu + licence
 tests/                  tests sans écran ; tests/tout.py les lance tous
@@ -185,8 +186,24 @@ compilé d'un APK « donneur » (ancien, non aligné sur 16 Ko) et `verifier_paq
 - `Univers.avancer` tourne pour chaque vaisseau à chaque cran : n'y rien ajouter de coûteux
   (`energie.concerne` répond « non » en un parcours pour un vaisseau ordinaire).
 - Tout nouvel état de la partie doit passer par `sauvegarde.univers_vers_dict` : sinon le
-  « retour 30 s » de la triche (qui s'en sert) le perd. Exception volontaire : la traînée de
-  fumée (`u.fumee`, jamais sérialisée) — le retour 30 s repart sans fumée (`test_moteurs` le surveille).
+  « retour 30 s » de la triche (qui s'en sert) le perd. Exceptions volontaires, jamais
+  sérialisées : la traînée de fumée (`u.fumee`), la file d'impacts (`u.impacts`) et les
+  bouffées (`SceneVol.chocs`) — le retour 30 s repart sans fumée (`test_moteurs` le surveille).
+- Effets d'impact (`jeu/chocs.py`) : la simulation écrit dans `u.impacts` (via
+  `Univers.feedback`), la scène vide la file dans `maj` et `chocs.frapper()` délivre le palier.
+  L'arrêt sur image a UN propriétaire (`SceneVol.maj`, `chocs.en_arret()`) et UNE échéance
+  (`arret_jusquau`). Le « temps réel » des effets est le `dt` que `maj` reçoit, cumulé dans
+  `chocs.maintenant` — JAMAIS `time.monotonic` : un test qui boucle `sc.maj()` à vide
+  perdrait des centaines d'images par gel (test_pilote_verdicts, test_triche).
+- Le menu « VAISSEAU PERDU » est un `elif` de la chaîne de panneaux de `dessiner` : il ne
+  doit pas remplacer les boutons d'un panneau ouvert (test_triche ouvre Options juste après
+  un crash pour « Revenir 30 s »).
+- Échelle 1/100 : la Terre fait 63 710 m de rayon et avance à ~3 km/s en coordonnées
+  absolues. Une particule « posée » (fumée, poussière) stockée en absolu est lâchée en une
+  image — la traînée de fumée de la v1.26 était invisible pour ça. Les particules vivent
+  dans le repère tournant du corps (`chocs.au_sol` : longitude, rayon, vitesses), comme
+  `u.effets`.
+- `tests/test_retour.py` existe déjà (rentrée, parachute) : ne pas réutiliser ce nom.
 - Ne filtre pas MOUSEMOTION par l'état du bouton (`pygame.mouse.get_pressed`) : les
   événements postés par les tests ne chargent pas cet état, et l'émulation tactile
   d'Android n'est pas fiable là-dessus (le drag mourait).

@@ -12,7 +12,10 @@ LANGUE = ""           # "fr", "en", ou "" = langue du système (jeu/textes.py)
 JALONS_FAITS = []     # identifiants des jalons obtenus (jeu/jalons.py), gardés d'une partie à l'autre
 STATS = {}            # compteurs de carrière : lancements, etages, crashs, amarrages, poses
 PEINTURE = ""         # teinte de l'agence (clé de constantes.PEINTURES), "" = couleur d'origine des pièces
+SECOUSSES = "fortes"  # secousses de caméra, arrêt sur image et coup de zoom : "fortes", "reduites", "aucune"
+FLASHS = True         # éclair blanc à l'explosion (sinon une teinte orange : photosensibilité)
 NOMS_SON = {"tout": "tout", "sans_musique": "sans musique", "effets": "effets seuls", "aucun": "coupé"}
+NOMS_SECOUSSES = ("fortes", "reduites", "aucune")
 
 
 def _chemin():
@@ -21,7 +24,7 @@ def _chemin():
 
 
 def charger():
-    global AIDES, SON, TUTOS_FAITS, TRICHE, LANGUE, JALONS_FAITS, STATS, PEINTURE
+    global AIDES, SON, TUTOS_FAITS, TRICHE, LANGUE, JALONS_FAITS, STATS, PEINTURE, SECOUSSES, FLASHS
     try:
         with open(_chemin(), encoding="utf-8") as f:
             d = json.load(f)
@@ -45,6 +48,9 @@ def charger():
         if isinstance(stats, dict) else {}
     peinture = d.get("peinture", "")
     PEINTURE = peinture if isinstance(peinture, str) and peinture in PEINTURES else ""
+    secousses = d.get("secousses", "fortes")          # vieux réglages : effets au maximum
+    SECOUSSES = secousses if secousses in NOMS_SECOUSSES else "fortes"
+    FLASHS = bool(d.get("flashs", True))
 
 
 def _ecrire():
@@ -54,7 +60,7 @@ def _ecrire():
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump({"aides": AIDES, "son": SON, "tutos": TUTOS_FAITS, "triche": TRICHE,
                        "langue": LANGUE, "jalons": JALONS_FAITS, "stats": STATS,
-                       "peinture": PEINTURE}, f)
+                       "peinture": PEINTURE, "secousses": SECOUSSES, "flashs": FLASHS}, f)
         os.replace(tmp, _chemin())
     except OSError:
         pass
@@ -95,6 +101,19 @@ def stat(cle, n=1):
 def basculer_triche():
     global TRICHE
     TRICHE = not TRICHE
+    _ecrire()
+
+
+def changer_secousses():
+    """Fortes -> réduites -> aucune -> fortes."""
+    global SECOUSSES
+    SECOUSSES = NOMS_SECOUSSES[(NOMS_SECOUSSES.index(SECOUSSES) + 1) % len(NOMS_SECOUSSES)]
+    _ecrire()
+
+
+def basculer_flashs():
+    global FLASHS
+    FLASHS = not FLASHS
     _ecrire()
 
 
