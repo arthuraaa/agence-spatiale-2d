@@ -396,6 +396,45 @@ def test_options_affichees_et_cliquables():
     reglages.SECOUSSES, reglages.FLASHS = "fortes", True
 
 
+# ------------------------------------------------------------------ décollage
+def test_decollage_gronde_et_poussiere():
+    """Moteur allumé dans l'air dense près du sol : la caméra gronde (traumatisme au
+    plancher, sous le palier « moyen ») et le jet soulève la poussière du sol, teintée
+    comme lui et chassée sur les côtés. Avec « secousses : aucune », la caméra reste
+    immobile mais la poussière reste. En haut, plus de grondement ni de poussière."""
+    app, sc, u, v = en_vol()
+    v.gaz = 1.0                                  # décollage : pose -> physique, l'écran gronde
+    for _ in range(30):
+        sc.maj(DT)
+    assert v.mode == "physique", "la fusée doit avoir quitté le pas de tir"
+    assert 0.15 < sc.chocs.trauma < 0.35, "grondement au pas de tir, sous le palier moyen : %.2f" % \
+        sc.chocs.trauma
+    attendue = chocs.poussiere_de(u.terre.couleur_sol)
+    assert sc.chocs.bouffees, "le jet doit soulever la poussière du sol"
+    b = sc.chocs.bouffees[-1]
+    assert b[8] == attendue, b[8]
+    assert abs(b[3]) > abs(b[4]), "la poussière part sur les côtés plus que vers le haut"
+    reglages.SECOUSSES = "aucune"
+    sc.chocs.trauma = 0.0
+    n = len(sc.chocs.bouffees)
+    for _ in range(12):
+        sc.maj(DT)
+    assert sc.chocs.trauma == 0.0, "« aucune » : pas de grondement"
+    assert len(sc.chocs.bouffees) > n, "sans secousses, la poussière reste visible"
+    reglages.SECOUSSES = "fortes"
+    c = u.terre                                  # en haut : plus rien, même moteur allumé
+    r = c.R + 6000.0
+    w = c.vitesse_rotation
+    v.x, v.y = 0.0, r
+    v.vx, v.vy = -w * r, 150.0                   # vitesse du sol + 150 m/s vers le haut
+    v.angle = pi / 2
+    tourner(sc, 70)                              # la poussière meurt, le trauma retombe
+    assert sc.chocs.trauma == 0.0 and not sc.chocs.bouffees, "les effets doivent s'éteindre"
+    tourner(sc, 30)                              # moteur toujours poussé à 6 km : rien ne revient
+    assert sc.chocs.trauma == 0.0 and not sc.chocs.bouffees, \
+        "à 6 km : ni grondement ni poussière"
+
+
 # ------------------------------------------------------------------ budget
 def test_budget_image():
     """Pendant une explosion (secousse + teinte + poussière), une image coûte au plus 2 ms de

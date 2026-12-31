@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """Scène de vol : lit les commandes du joueur, fait avancer l'univers et affiche tout."""
-from math import hypot, inf
+from math import cos, hypot, inf, sin
 import time
 import pygame
 from .constantes import (BLANC, GRIS, GRIS_FONCE, CYAN, VERT, ROUGE, JAUNE, ORANGE,
@@ -99,6 +99,7 @@ class SceneVol:
         self.glisse = None             # poignée de nœud en cours de déplacement
         self.temps_reel = 0.0
         self.chocs = mod_chocs.Chocs()     # secousse, arrêt sur image, bouffées (temps réel)
+        self._t_poussiere = 0.0            # cadence de la poussière soufflée par le jet (s)
         a = self.u.actif
         if a is None:
             self.u.vaisseau_suivant()
@@ -179,6 +180,25 @@ class SceneVol:
                 self.chocs.plancher(0.43 * chaleur)     # ± 3 px comme avant, par le traumatisme
             else:
                 self.chocs.plancher(0.0)
+            # au décollage, dans l'air dense : la caméra gronde et le jet soulève la poussière
+            if a.gaz > 0.05 and part_air > 0.2 and alt < 2000.0:
+                self.chocs.plancher(0.25 * a.gaz * part_air * (1.0 - alt / 2000.0))
+                if alt < 60.0:                  # le jet tape encore le sol
+                    self._t_poussiere += dt
+                    if self._t_poussiere >= 0.08:
+                        self._t_poussiere = 0.0
+                        bas = a.geometrie().bas
+                        x, y = u.position_absolue(a)
+                        x -= cos(a.angle) * bas
+                        y -= sin(a.angle) * bas
+                        cx, cy = u.position_corps(c)
+                        lon, r = mod_chocs.au_sol(c, (cx, cy), u.t, x, y)[:2]
+                        self.chocs.poussiere_moteur(c, lon, r,
+                                                    mod_chocs.poussiere_de(c.couleur_sol))
+                else:
+                    self._t_poussiere = 0.0
+            else:
+                self._t_poussiere = 0.0
         elif a is not None and a.mode == "pose" and self.panneau != "pause":
             rover = min(1.0, abs(getattr(a, "vitesse_sol", 0.0)) / ROULER_VMAX) * 0.7
             if a.foreuse()[0] > 0.0:

@@ -116,6 +116,12 @@ class Chocs:
         """Maintient le traumatisme au moins à `valeur` tant que la cause dure (rentrée, moteur)."""
         self.trauma = max(self.trauma, valeur * FACTEURS[reglages.SECOUSSES])
 
+    def poussiere_moteur(self, corps, lon, r, couleur):
+        """Une bouffée de poussière sous le jet, au pas de tir (appelé ~12 fois par seconde
+        tant que le moteur pousse près du sol). Du décor, pas un choc : insensible au
+        réglage « Secousses de caméra »."""
+        self._bouffee("moteur", corps, lon, r, couleur)
+
     def _nb_flashs(self):
         limite = self.maintenant - 1.0
         self.flashs = [t for t in self.flashs if t > limite]
@@ -133,6 +139,10 @@ class Chocs:
             a = random.choice((-1.0, 1.0)) * random.uniform(0.6, 1.4)
         elif genre == "parachute":
             v, duree, taille, coul = random.uniform(4.0, 9.0), 0.3, 0.6, GAZ
+        elif genre == "moteur":                 # jet au pas de tir : soufflé sur les côtés
+            v, duree, taille, coul = random.uniform(12.0, 30.0), 0.9, random.uniform(1.2, 2.2), \
+                couleur or POUSSIERE
+            a = random.choice((-1.0, 1.0)) * random.uniform(0.9, 1.5)
         elif genre == "largage":                # les boosters : un gros nuage
             v, duree, taille, coul = random.uniform(14.0, 28.0), 0.6, 2.0, GAZ
         else:                                   # séparation, désamarrage : gaz froid

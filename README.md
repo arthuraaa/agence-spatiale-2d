@@ -195,6 +195,10 @@ séparation, poussière teintée par la couleur du sol à l'atterrissage), un **
 du vaisseau au contact et, pour l'explosion seule, un voile blanc et un léger zoom. Deux
 impacts qui se chevauchent gardent une seule échéance : le jeu reprend toujours au rythme
 d'avant, et les secousses s'éteignent même arrêt sur image.
+Au **décollage**, la caméra gronde tant que le moteur pousse dans l'air dense, et le jet
+soulève un rideau de poussière tant qu'il tape encore le sol ; en **rentrée**, la même
+secousse accompagne le grondement du plasma. Les deux s'effacent tout seuls avec
+l'altitude, et respectent le réglage « Secousses de caméra » (la poussière, elle, reste).
 Le tout est calibré pour rester fluide sur téléphone (cache borné, aucun re-traitement
 par image).
 
