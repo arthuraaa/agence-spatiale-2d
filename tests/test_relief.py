@@ -105,9 +105,46 @@ def test_silhouette_dessinee():
     _decor_sol(surf, u, cam, terre, (60, 60, 60))    # cailloux posés sur le terrain : rien ne plante
 
 
+def test_vue_depuis_l_air():
+    """Depuis l'intérieur de l'atmosphère (2 km d'altitude, planète ~1000 px à l'écran,
+    donc en dessous du seuil « grand cercle »), la couche de nuages « vue de l'espace »
+    ne doit pas s'afficher : on est DANS le ciel, pas devant un disque. Depuis l'espace,
+    elle reste. (Capture d'Arthur : voiles sombres en escalier au-dessus de l'horizon.)"""
+    import pygame
+    pygame.init()
+    _, par_nom = creer_systeme_solaire()
+    terre = par_nom["Terre"]
+    from jeu import rendu
+    surf = pygame.Surface((400, 300))
+    surf.fill((5, 5, 5))
+    cam = rendu.Camera()
+    cam.taille(400, 300)
+    cam.zoom = 1000.0 / terre.R                  # rp ≈ 1000 px : branche « vu de l'espace »
+    cam.x, cam.y = 0.0, -(terre.R + 2000.0)      # 2 km au-dessus du pôle sud (comme le test voisin)
+    u = type("U", (), {"t": 0.0,
+                       "position_corps": staticmethod(lambda c: (0.0, 0.0))})()
+
+    def prefixes():
+        appels = []
+        vrai = rendu._blit_couche
+        rendu._blit_couche = lambda *a, **k: appels.append(
+            a[9] if len(a) > 9 else k.get("prefixe", ""))
+        try:
+            rendu._dessiner_corps(surf, u, cam, terre, (0, 0, 0))
+        finally:
+            rendu._blit_couche = vrai
+        return appels
+
+    assert "n" not in prefixes(), "la couche de nuages « espace » s'affiche depuis l'air"
+    cam.y = -(terre.R + terre.atm_h + 8000.0)    # au-dessus de l'air : les nuages reviennent
+    cam.zoom = 400.0 / terre.R                   # rp ≈ 400 px : texture + couche de nuages
+    assert "n" in prefixes(), "depuis l'espace, la couche de nuages doit s'afficher"
+
+
 if __name__ == "__main__":
     test_deterministe()
     test_pose_et_altitude()
     test_contact_sur_une_coline()
     test_silhouette_dessinee()
+    test_vue_depuis_l_air()
     print("--- relief : OK")

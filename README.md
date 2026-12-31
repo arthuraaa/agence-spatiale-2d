@@ -199,6 +199,11 @@ Au **décollage**, la caméra gronde tant que le moteur pousse dans l'air dense,
 soulève un rideau de poussière tant qu'il tape encore le sol ; en **rentrée**, la même
 secousse accompagne le grondement du plasma. Les deux s'effacent tout seuls avec
 l'altitude, et respectent le réglage « Secousses de caméra » (la poussière, elle, reste).
+L'**interface vit** : le bouton tapé s'enfonce 90 ms, les panneaux et la bulle du tutoriel
+entrent en glissant et en fondu, et les messages frais (« Mission accomplie », gains…)
+s'affichent en grand puis reprennent leur taille.
+Vu de l'intérieur de l'atmosphère, le jeu n'affiche plus les couches « vues de l'espace »
+(disque géant, nuages, détails) qui bavaient sur le ciel aux zooms intermédiaires.
 Le tout est calibré pour rester fluide sur téléphone (cache borné, aucun re-traitement
 par image).
 

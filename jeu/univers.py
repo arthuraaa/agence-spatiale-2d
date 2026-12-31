@@ -105,7 +105,8 @@ class Univers:
     # Petits outils
     # ======================================================================
     def dire(self, texte, couleur=BLANC, duree=5.0):
-        self.messages.append([texte, duree, couleur])
+        # 4e champ : la durée posée au départ, pour que le HUD voie l'âge du message (pop)
+        self.messages.append([texte, duree, couleur, duree])
         del self.messages[:-6]
 
     def stat(self, cle):

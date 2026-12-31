@@ -1179,7 +1179,13 @@ def _dessiner_corps(surf, u, cam, c, fond):
             # disques recouvriraient tout l'écran et écraseraient le dégradé du ciel
             for k, f in enumerate((0.07, 0.15, 0.26, 0.4, 0.58)):
                 disque(surf, melange(fond, c.couleur_ciel, f), sx, sy, (c.R + c.atm_h * (1 - k / 5)) * cam.zoom)
-        if rp > RAYON_GRAND_CERCLE and not c.etoile:              # vu de près : éclairage local
+        # vu de près : éclairage local. Aussi depuis l'intérieur de l'air quand le disque
+        # déborde l'écran : les couches « vues de l'espace » (disque, détails, nuages) y
+        # bavent sur le ciel sinon (capture du 31/12 : voiles sombres en escalier au-dessus
+        # de l'horizon à 2,4 km, zooms intermédiaires)
+        dedans = c.atm_h > 0 and hypot(cam.x - bx, cam.y - by) < c.R + c.atm_h \
+            and rp * 2 > hypot(cam.l, cam.h)
+        if (rp > RAYON_GRAND_CERCLE or dedans) and not c.etoile:
             ds = hypot(bx, by) or 1.0
             dx, dy = cam.x - bx, cam.y - by
             dd = hypot(dx, dy) or 1.0

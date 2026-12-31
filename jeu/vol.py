@@ -12,6 +12,7 @@ from .hud import Hud
 from .hud_tactile import HudTactile, LIBELLES_CAM, LIBELLES_REF
 from .tactile import Doigts
 from . import plateforme, reglages, sons, triche, album, bases, stations
+from . import interface as mod_interface
 from . import energie as mod_energie
 from . import chocs as mod_chocs
 from .corps import Corps
@@ -100,6 +101,7 @@ class SceneVol:
         self.temps_reel = 0.0
         self.chocs = mod_chocs.Chocs()     # secousse, arrêt sur image, bouffées (temps réel)
         self._t_poussiere = 0.0            # cadence de la poussière soufflée par le jet (s)
+        self.panneau_naissance = 0.0       # instant (interface.maintenant) de l'ouverture du panneau
         a = self.u.actif
         if a is None:
             self.u.vaisseau_suivant()
@@ -108,6 +110,8 @@ class SceneVol:
 
     # ---------------------------------------------------------------- actions
     def ouvrir(self, nom):
+        if nom != self.panneau:                       # (ré)ouverture : l'entrée coulisse
+            self.panneau_naissance = mod_interface.maintenant()
         self.panneau = None if self.panneau == nom else nom
 
     def basculer_rcs(self):
@@ -659,21 +663,26 @@ class SceneVol:
         crash = self.u.perdu and self.u.actif is None
         gele = crash and self.chocs.en_arret()
         perdu = crash and not gele
+        # entrée des panneaux : fondu + glissement (interface.coulisse), boutons en place
+        cible, dy = mod_interface.coulisse(surf, self.panneau_naissance) if self.panneau \
+            else (surf, 0)
         self.boutons = []
         if self.panneau == "missions":
-            self._panneau_missions(surf, l, h)
+            self._panneau_missions(cible, l, h)
         elif self.panneau == "aide":
-            self._panneau_aide(surf, l, h)
+            self._panneau_aide(cible, l, h)
         elif self.panneau == "pause":
-            self._panneau_pause(surf, l, h)
+            self._panneau_pause(cible, l, h)
         elif self.panneau == "carburant":
-            self._panneau_carburant(surf, l, h)
+            self._panneau_carburant(cible, l, h)
         elif self.panneau == "equipage":
-            self._panneau_equipage(surf, l, h)
+            self._panneau_equipage(cible, l, h)
         elif self.panneau == "options":
-            self._panneau_options(surf, l, h)
+            self._panneau_options(cible, l, h)
         elif perdu and self.app.tuto is None:
-            self._panneau_perdu(surf, l, h)
+            self._panneau_perdu(cible, l, h)
+        if cible is not surf:
+            surf.blit(cible, (0, dy))
         if self.app.tuto is not None and self.panneau is None and not gele:     # bulle du tutoriel
             # après un crash, l'écran n'écoute plus que ses propres boutons : « Réessayer » y va
             self.app.tuto.dessiner(surf, self, self.boutons if perdu else self.hud.boutons,

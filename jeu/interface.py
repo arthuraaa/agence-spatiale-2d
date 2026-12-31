@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """Petite boîte à outils d'interface : texte, panneaux, boutons, formats de nombres."""
 import os
+import time
 import pygame
 from .textes import t
 from .constantes import BLANC, GRIS, GRIS_FONCE, FOND_PANNEAU, BORD_PANNEAU, CYAN
@@ -85,6 +86,26 @@ def panneau(surf, rect, alpha=205, bord=True, couleur=FOND_PANNEAU):
         pygame.draw.rect(surf, BORD_PANNEAU, rect, 1, border_radius=5)
 
 
+def maintenant():
+    """L'horloge réelle de l'interface (bouton enfoncé, entrée des panneaux).
+    À part de la simulation : les tests la remplacent par une horloge réglable."""
+    return time.monotonic()
+
+
+def coulisse(surf, naissance, duree=0.15, chute=14.0):
+    """Surface de rechange pour l'entrée d'un panneau ou d'une bulle : fondu et
+    glissement vers le bas qui se posent en douceur (ease-out). Renvoie la surface où
+    dessiner et le décalage vertical ; (surf, 0) une fois l'entrée finie — l'appelant
+    blitte alors la surface de rechange sur l'écran."""
+    k = min(1.0, (maintenant() - naissance) / duree)
+    if k >= 1.0:
+        return surf, 0
+    e = 1.0 - (1.0 - k) ** 3
+    s = pygame.Surface(surf.get_size(), pygame.SRCALPHA)
+    s.set_alpha(int(255 * k))
+    return s, int((1.0 - e) * chute)
+
+
 class Bouton:
     """Bouton cliquable. `action` est une fonction sans argument."""
 
@@ -96,10 +117,14 @@ class Bouton:
         self.actif = actif
         self.allume = allume          # bouton « enfoncé » (mode sélectionné)
         self.info = info
+        self.presse = 0.0             # échéance (maintenant) de l'effet « bouton appuyé »
 
     def dessiner(self, surf, souris):
         survol = self.actif and self.rect.collidepoint(souris)
-        if self.allume:
+        enfonce = self.actif and maintenant() < self.presse
+        if enfonce:
+            fond, bord, coul = (14, 22, 40), (80, 100, 130), BLANC
+        elif self.allume:
             fond, bord, coul = (30, 90, 130), CYAN, BLANC
         elif survol:
             fond, bord, coul = (40, 58, 92), CYAN, BLANC
@@ -107,7 +132,8 @@ class Bouton:
             fond, bord, coul = (24, 34, 56), BORD_PANNEAU, BLANC if self.actif else GRIS_FONCE
         pygame.draw.rect(surf, fond, self.rect, border_radius=5)
         pygame.draw.rect(surf, bord, self.rect, 1, border_radius=5)
-        texte(surf, self.libelle, self.rect.center, self.taille, coul, ancre="c")
+        texte(surf, self.libelle, (self.rect.centerx, self.rect.centery + (1 if enfonce else 0)),
+              self.taille, coul, ancre="c")
 
     def clic(self, pos):
         """Exécute l'action si le clic est sur le bouton. Renvoie True si le clic est consommé."""
@@ -115,6 +141,7 @@ class Bouton:
             if self.actif and self.action:
                 from . import sons
                 sons.jouer("clic")
+                self.presse = maintenant() + 0.09     # 90 ms : le doigt voit où il a tapé
                 self.action()
             return True
         return False

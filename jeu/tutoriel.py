@@ -14,6 +14,7 @@ from math import atan2, cos, sin, sqrt
 import pygame
 
 from . import reglages, sons
+from . import interface as mod_interface
 from .textes import t
 from .interface import texte, panneau, Bouton, police
 from .orbite import Orbite, angle_pi
@@ -489,7 +490,7 @@ class Tutoriel:
     # ------------------------------------------------------------------ bulle
     def dessiner(self, surf, scene, boutons, cherche):
         """Bulle d'explication ; ses boutons rejoignent `boutons`, et le bouton à utiliser
-        (cherché dans `cherche`) clignote."""
+        (cherché dans `cherche`) clignote. La bulle entre en coulissant à chaque étape."""
         from .hangar import SceneHangar
         l, h = surf.get_size()
         tactile = scene.tactile
@@ -510,6 +511,12 @@ class Tutoriel:
         taille = 15 if tactile else 14
         f = police(taille)
         mission = self.s.genre == "mission"
+        sig = (self.k, self.repliee, self.termine, self.echec)
+        if sig != getattr(self, "_sig", None):     # nouvelle étape (ou repli/dépli) : elle coulisse
+            self._sig = sig
+            self.naissance = mod_interface.maintenant()
+        origine = surf
+        surf, dy = mod_interface.coulisse(origine, getattr(self, "naissance", 0.0))
         if self.repliee and not (self.termine or self.echec):
             # bulle réduite en pastille : le joueur pilote, la consigne est au tap
             lib = t("{genre} {k}/{n} · {titre}", genre=t("MISSION") if mission else t("TUTO"),
@@ -520,6 +527,8 @@ class Tutoriel:
             b.dessiner(surf, (-100, -100))
             boutons.append(b)
             self.hauteur = 0
+            if surf is not origine:
+                origine.blit(surf, (0, dy))
             return
         e = self.etape
         indice = None
@@ -608,6 +617,8 @@ class Tutoriel:
                     k = 0.5 + 0.5 * sin(pygame.time.get_ticks() / 140.0)
                     pygame.draw.rect(surf, JAUNE, b.rect.inflate(8 + 8 * k, 8 + 8 * k), 3, border_radius=9)
                     break
+        if surf is not origine:                    # la bulle a coulissé : on la pose sur l'écran
+            origine.blit(surf, (0, dy))
 
     def _suivant_scenario(self):
         liste = [s for s in PAR_ID.values() if s.genre == self.s.genre]

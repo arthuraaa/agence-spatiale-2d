@@ -15,7 +15,7 @@ from . import reglages
 from .corps import Corps
 from .orbite import INFINI
 from .interface import (police, texte, panneau, Bouton, fmt_distance, fmt_vitesse, fmt_duree, fmt_date,
-                        fmt_nombre)
+                        fmt_nombre, image_texte)
 from .missions import mission_suggeree
 from .textes import t
 
@@ -414,11 +414,15 @@ class Hud:
             yy += 19
 
     def _messages(self, surf, u, l, y0=64, taille=16, pas=22, largeur=None):
-        """Messages du jeu, centrés et coupés en lignes pour ne pas passer sur les panneaux."""
+        """Messages du jeu, centrés et coupés en lignes pour ne pas passer sur les panneaux.
+        Un message frais (« Mission accomplie », gains…) s'affiche en grand puis rapetisse."""
         largeur = largeur or max(260, l - 600)
         f = police(taille)
         yy = y0
-        for txt, reste, coul in u.messages[-5:]:
+        for txt, reste, coul, duree in u.messages[-5:]:
+            age = duree - reste
+            k = max(0.0, 1.0 - age / 0.25)          # 1 à la naissance, 0 après 0,25 s
+            zoom = 1.0 + 0.16 * k * k               # pop : grand à la naissance, se pose vite
             lignes, ligne = [], ""
             for mot in txt.split(" "):
                 essai = (ligne + " " + mot).strip()
@@ -428,11 +432,17 @@ class Hud:
                 else:
                     ligne = essai
             for ligne in lignes + [ligne]:
-                w = f.size(ligne)[0] + 14
+                s = image_texte(ligne, taille, coul)
+                if zoom > 1.001:
+                    s = pygame.transform.smoothscale(s, (int(s.get_width() * zoom),
+                                                         int(s.get_height() * zoom)))
+                w = s.get_width() + 14
                 fond = pygame.Surface((w, pas), pygame.SRCALPHA)
                 fond.fill((8, 12, 22, 150))                 # lisible même sur le ciel bleu
                 surf.blit(fond, (l // 2 - w // 2, yy - 2))
-                texte(surf, ligne, (l // 2, yy), taille, coul, ancre="hc")
+                r = s.get_rect()
+                r.midtop = (l // 2, yy)
+                surf.blit(s, r)
                 yy += pas
 
     def _echelle(self, surf, cam, l, h, x1=None, y=None):

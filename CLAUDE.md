@@ -203,6 +203,14 @@ compilé d'un APK « donneur » (ancien, non aligné sur 16 Ko) et `verifier_paq
   image — la traînée de fumée de la v1.26 était invisible pour ça. Les particules vivent
   dans le repère tournant du corps (`chocs.au_sol` : longitude, rayon, vitesses), comme
   `u.effets`.
+- Effets d'interface (`jeu/interface.py`) : le temps réel de l'UI est `interface.maintenant()`
+  (tests : horloge réglable) — bouton enfoncé 90 ms, `coulisse()` des panneaux et de la bulle.
+  Le pop des messages se lit sur le 4e champ de `u.messages` (`[texte, reste, coul, duree]`,
+  âge = `duree - reste`) : les messages ne sont pas sauvegardés, rien à migrer.
+- Rendu depuis l'air : `_dessiner_corps` prend la branche « vu de près » dès que la caméra
+  est DANS l'atmosphère (`dedans`), pas seulement quand `rp > RAYON_GRAND_CERCLE` — sinon
+  les couches « espace » (disque géant, détails, nuages sous 512 px) bavent sur le ciel aux
+  zooms intermédiaires (`test_relief.test_vue_depuis_l_air`).
 - `tests/test_retour.py` existe déjà (rentrée, parachute) : ne pas réutiliser ce nom.
 - Ne filtre pas MOUSEMOTION par l'état du bouton (`pygame.mouse.get_pressed`) : les
   événements postés par les tests ne chargent pas cet état, et l'émulation tactile
